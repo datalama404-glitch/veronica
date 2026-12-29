@@ -436,6 +436,69 @@ body:has(.bilah:not([hidden])) { display: flex; flex-direction: column; min-heig
 @media (prefers-reduced-motion: no-preference) { .sapuan i { animation: putar 7s linear infinite; } }
 .rincian { display: none; }
 
+/* ---- Portfolio: formasi robot dan panel isinya ---- */
+.galeri { display: none; position: relative; grid-column: 1 / -1; min-width: 0; }
+.ruang[data-menu="portfolio"] > :is(.ruang-kapal, .bidang) { display: none; }
+.ruang[data-menu="portfolio"] > .galeri { display: block; }
+body:has(.ruang[data-menu="portfolio"]:not([hidden])) { overflow-x: clip; }
+.formasi { position: relative; height: 400px; touch-action: pan-y; user-select: none; }
+.galeri-3d { position: absolute; left: calc(50% - 50vw); top: 0; width: 100vw; height: 100%; }
+/* Lantai: elips tipis tempat robot berputar */
+.formasi::before { content: ""; position: absolute; left: 50%; top: 30%; width: min(94vw, 1180px); height: 62%; transform: translateX(-50%); border-radius: 50%; pointer-events: none; transition: opacity .4s;
+  background: radial-gradient(closest-side, rgb(70 140 215 / .20), rgb(40 100 180 / .10) 70%, transparent); box-shadow: inset 0 0 0 1px rgb(169 216 248 / .16), inset 0 0 0 34px rgb(169 216 248 / .03); }
+.galeri[data-fase="isi"] .formasi::before { opacity: 0; }
+.robot { position: absolute; left: 0; top: 0; padding: 0; background: none; border: 0; cursor: pointer; will-change: transform; }
+.robot:focus-visible { outline: 2px solid #fff; outline-offset: -2px; border-radius: 12px; }
+.robot:disabled { visibility: hidden; }
+/* Nama robot dengan garis penunjuk dari badan ke tulisan */
+.robot-label { position: absolute; left: 82%; top: 4%; min-width: 128px; max-width: 240px; padding: 0 10px 5px 4px; text-align: left; white-space: nowrap; color: #fff; border-bottom: 3px solid #fff; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.robot-label::before { content: ""; position: absolute; right: 100%; bottom: -3px; width: 42px; height: 3px; background: #fff; transform-origin: 100% 50%; transform: rotate(-52deg); }
+.robot.kiri .robot-label { left: auto; right: 82%; text-align: right; }
+.robot.kiri .robot-label::before { right: auto; left: 100%; transform-origin: 0 50%; transform: rotate(52deg); }
+.robot.tampil .robot-label { opacity: 1; }
+.robot-label b { display: block; overflow: hidden; text-overflow: ellipsis; font: 700 1.125rem/1.3 var(--teknik); text-shadow: 0 1px 6px #01060f; }
+.robot-label small { display: block; font-size: .8125rem; line-height: 1.2; color: var(--terang); text-shadow: 0 1px 4px #01060f; }
+.robot:not(.berisi) .robot-label b { font-weight: 500; }
+.tanpa-3d .formasi { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; height: auto; }
+.tanpa-3d .robot { position: static; padding: 20px 12px; border: 1px solid var(--garis-terang); }
+.tanpa-3d .robot-label { position: static; display: block; min-width: 0; border: 0; opacity: 1; }
+.tanpa-3d .robot-label::before, .tanpa-3d .formasi::before { display: none; }
+
+.isi-portfolio { position: relative; z-index: 25; padding: 24px 28px; border: 0 solid transparent; border-image: url(bingkai-kaca.svg) 36 fill; border-image-width: 36px; }
+.isi-portfolio > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.isi-portfolio > header p { margin: 0; color: var(--terang); font: 500 1rem/1.3 var(--teknik); }
+.isi-portfolio .biasa, .isi-portfolio .utama { width: auto; margin: 0; padding: 0 18px; }
+#pf-isi { display: grid; gap: 16px 24px; align-items: start; }
+#pf-gambar { width: 100%; height: auto; max-height: 300px; object-fit: contain; object-position: 50% 0; background: rgb(1 6 16 / .5); box-shadow: 0 0 0 1px rgb(169 216 248 / .28); }
+#pf-judul { margin: 0 0 10px; font-size: clamp(1.5rem, 2.4vw, 2rem); overflow-wrap: anywhere; outline: none; }
+#pf-data { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 16px; margin: 0 0 12px; }
+#pf-data dt { color: var(--redup); font-family: var(--teknik); }
+#pf-data dd { margin: 0; overflow-wrap: anywhere; }
+#pf-catatan { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.55; }
+.isi-portfolio > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.isi-portfolio a.utama { display: inline-grid; place-items: center; text-decoration: none; }
+.pf-geser { margin-left: auto; display: flex; align-items: center; gap: 12px; color: var(--redup); }
+.isi-portfolio.kosong #pf-isi { min-height: 180px; place-content: center; text-align: center; }
+.isi-portfolio.kosong #pf-judul { font: italic 700 clamp(4rem, 11vw, 7.5rem)/1 var(--teknik); text-shadow: 0 0 26px rgb(124 196 245 / .6); }
+@media (prefers-reduced-motion: no-preference) {
+  .isi-portfolio:not([hidden]) { animation: bentang .5s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes bentang { from { opacity: 0; clip-path: inset(48% 0 48% 0); transform: translateX(60px); } 55% { opacity: 1; clip-path: inset(48% 0 48% 0); transform: none; } to { clip-path: inset(0); } }
+}
+.berdua { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+#lihat-gambar { display: block; max-width: 100%; max-height: 220px; margin: 10px 0; }
+#lihat-gambar[hidden], #pf-gambar[hidden] { display: none; }
+#item-gambar { height: auto; padding: 10px; }
+
+@media (min-width: 900px) {
+  .formasi { height: clamp(430px, calc(100vh - 400px), 640px); }
+  .galeri .isi-portfolio { position: absolute; left: 33%; right: 3%; top: 10px; min-height: 420px; display: flex; flex-direction: column; }
+  .galeri .isi-portfolio[hidden] { display: none; }
+  #pf-isi { flex: 1; }
+  #pf-isi:has(#pf-gambar:not([hidden])) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .galeri[data-fase="isi"] { min-height: 460px; }
+}
+@media (max-width: 899px) { .galeri[data-fase="isi"] .formasi { height: 210px; } }
+
 @media (min-width: 1121px) {
   .bilah { position: relative; height: 136px; padding: 0; background: url(lengkung.svg) 50% 0 no-repeat; backdrop-filter: none; border: 0; box-shadow: none; }
   /* Bagian datar di kiri dan kanan lengkungan, selebar apa pun layarnya */
@@ -483,7 +546,7 @@ body:has(.bilah:not([hidden])) { display: flex; flex-direction: column; min-heig
   .saringan::before { content: ""; position: absolute; left: calc(50% - 540px); top: -136px; width: 1080px; height: 176px; background: url(alur-menu.svg); pointer-events: none; }
   .saringan button { position: absolute; left: calc(50% - 65.5px); top: -16px; width: 131px; height: 38px; padding: 0; border-radius: 4px; transform-origin: 50% -1410px; }
   .saringan button:nth-child(1) { transform: rotate(13.42deg); border-radius: 19px 4px 4px 19px; }
-  .saringan button:nth-child(2) { transform: rotate(8.05deg); }
+  .saringan button:nth-child(2) { transform: rotate(8.05deg); font-size: .875rem; }
   .saringan button:nth-child(3) { transform: rotate(2.68deg); }
   .saringan button:nth-child(4) { transform: rotate(-2.68deg); }
   .saringan button:nth-child(5) { transform: rotate(-8.05deg); }

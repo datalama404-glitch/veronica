@@ -11,7 +11,9 @@
   <link rel="icon" href="ikon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="cahaya.js" defer></script>
+  <script src="robot.js" defer></script>
   <script src="kapal3d.js" defer></script>
+  <script src="galeri.js" defer></script>
   <script src="sistem.js" defer></script>
   <script src="suara.js" defer></script>
   <script src="app.js" defer></script>
@@ -44,7 +46,7 @@
           <div class="sarang">
             <button type="button" data-wujud="semua" aria-label="Siaga" title="Siaga" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg></button>
             <button type="button" data-wujud="login" aria-label="Robot" title="Robot" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M12 7L6 11v9M12 7l6 4v9"/></svg></button>
-            <button type="button" data-wujud="wifi" aria-label="Antena" title="Antena" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg></button>
+            <button type="button" data-wujud="portfolio" aria-label="Antena" title="Antena" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg></button>
             <button type="button" data-wujud="kartu" aria-label="Modul lepas" title="Modul lepas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg></button>
             <button type="button" data-wujud="catatan" aria-label="Kaki mekar" title="Kaki mekar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg></button>
             <button type="button" data-wujud="favorit" aria-label="Bintang" title="Bintang" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
@@ -129,7 +131,7 @@
           <div class="sarang">
             <button type="button" data-wujud="semua" aria-label="Siaga" title="Siaga" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg></button>
             <button type="button" data-wujud="login" aria-label="Robot" title="Robot" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M12 7L6 11v9M12 7l6 4v9"/></svg></button>
-            <button type="button" data-wujud="wifi" aria-label="Antena" title="Antena" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg></button>
+            <button type="button" data-wujud="portfolio" aria-label="Antena" title="Antena" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg></button>
             <button type="button" data-wujud="kartu" aria-label="Modul lepas" title="Modul lepas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg></button>
             <button type="button" data-wujud="catatan" aria-label="Kaki mekar" title="Kaki mekar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg></button>
             <button type="button" data-wujud="favorit" aria-label="Bintang" title="Bintang" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
@@ -200,7 +202,7 @@
 
   <svg class="simbol" aria-hidden="true">
     <symbol id="i-login" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
-    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4.2 4.2 0 0 1 6 0M12 20h.01"/></symbol>
+    <symbol id="i-portfolio" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 12.5h18M12 11v3"/></symbol>
     <symbol id="i-kartu" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
     <symbol id="i-catatan" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/></symbol>
     <symbol id="i-orang" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></symbol>
@@ -215,14 +217,14 @@
     <button type="button" class="tombol-musik" aria-label="Musik latar" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5H6l4.5 4v-13L6 9.5z"/><path class="gelombang" d="M15.6 16.2V7.6l5.6-1.4v8.4M15.6 16.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM21.2 14.6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path class="silang" d="M15 9.5l5 5M20 9.5l-5 5"/></svg></button>
     <button type="button" class="tombol-suara" aria-label="Suara" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="gelombang" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
     <button type="button" id="tombol-atur">Pengaturan</button>
-    <button type="button" id="tombol-keluar">Kunci</button>
+    <button type="button" id="tombol-keluar">Logout</button>
   </header>
 
   <main class="isi ruang" data-halaman="brankas" hidden>
     <div class="saringan" role="group" aria-label="Filter">
       <button type="button" data-saring="" aria-pressed="true">Semua</button>
-      <button type="button" data-saring="login" aria-pressed="false">Login</button>
-      <button type="button" data-saring="wifi" aria-pressed="false">Wi-Fi</button>
+      <button type="button" data-saring="login" aria-pressed="false">Assignments</button>
+      <button type="button" data-saring="portfolio" aria-pressed="false">Portfolio</button>
       <button type="button" data-saring="kartu" aria-pressed="false">Kartu</button>
       <button type="button" data-saring="catatan" aria-pressed="false">Catatan</button>
       <button type="button" id="saring-favorit" aria-pressed="false">Favorit</button>
@@ -254,6 +256,28 @@
       <p class="pesan" id="rusak" role="alert"></p>
       <ul class="daftar" id="daftar-item"></ul>
     </div>
+    <section class="galeri" aria-label="Portfolio">
+      <div class="formasi"></div>
+      <article class="isi-portfolio" id="isi-portfolio" aria-labelledby="pf-judul" hidden>
+        <header>
+          <p id="pf-robot"></p>
+          <button type="button" class="biasa" id="pf-tutup">Kembali ke formasi</button>
+        </header>
+        <div id="pf-isi">
+          <canvas id="pf-gambar" role="img" hidden></canvas>
+          <div class="pf-teks">
+            <h1 id="pf-judul" tabindex="-1"></h1>
+            <dl id="pf-data"></dl>
+            <p id="pf-catatan"></p>
+          </div>
+        </div>
+        <footer>
+          <a class="utama" id="pf-buka" target="_blank" rel="noopener noreferrer" hidden>Buka situs</a>
+          <button type="button" class="biasa" id="pf-ubah"></button>
+          <span class="pf-geser" id="pf-geser" hidden><button type="button" class="biasa" id="pf-lanjut">Berikutnya</button> <span id="pf-nomor"></span></span>
+        </footer>
+      </article>
+    </section>
   </main>
 
   <main class="isi sempit" data-halaman="item" hidden>
@@ -262,7 +286,7 @@
       <label for="item-jenis">Jenis</label>
       <select id="item-jenis">
         <option value="login">Login</option>
-        <option value="wifi">Wi-Fi</option>
+        <option value="portfolio">Portfolio</option>
         <option value="kartu">Kartu</option>
         <option value="catatan">Catatan</option>
       </select>
@@ -302,7 +326,26 @@
         <input id="item-url" inputmode="url" maxlength="2000" autocapitalize="none" spellcheck="false">
         <a id="tautan-url" target="_blank" rel="noopener noreferrer" hidden>Buka situs</a>
       </div>
-      <label for="item-catatan">Catatan</label>
+      <div id="baris-portfolio" hidden>
+        <label for="item-gambar">Gambar</label>
+        <input id="item-gambar" type="file" accept="image/*">
+        <canvas id="lihat-gambar" role="img" aria-label="Gambar portfolio" hidden></canvas>
+        <button type="button" class="biasa" id="hapus-gambar" hidden>Hapus gambar</button>
+        <p class="petunjuk" id="info-gambar" role="status">Dikecilkan dan dienkripsi di perangkat ini sebelum disimpan.</p>
+        <div class="berdua">
+          <div>
+            <label for="item-tahun">Tahun pembuatan</label>
+            <input id="item-tahun" inputmode="numeric" maxlength="4" pattern="(19|20)[0-9]{2}" title="Empat angka, misalnya 2026">
+          </div>
+          <div>
+            <label for="item-robot">Robot</label>
+            <select id="item-robot"></select>
+          </div>
+        </div>
+        <label for="item-teknologi">Teknologi</label>
+        <input id="item-teknologi" maxlength="300" placeholder="Misalnya Laravel, PostgreSQL, Flutter">
+      </div>
+      <label for="item-catatan" id="label-catatan">Catatan</label>
       <textarea id="item-catatan" rows="5" maxlength="10000"></textarea>
       <label class="setuju"><input type="checkbox" id="item-favorit"> Tandai sebagai favorit</label>
       <p class="pesan" id="pesan-item" role="alert"></p>
@@ -414,7 +457,7 @@
       <div><dt>Master password</dt><dd>Tidak dikirim</dd></div>
       <div><dt>Kunci otomatis</dt><dd>5 menit</dd></div>
     </dl>
-    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 1.0.0</span></p>
+    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 1.2.0</span></p>
     <p class="kaki-tab" aria-hidden="true"><time data-tanggal></time></p>
     <p class="kaki-tab" aria-hidden="true"><time data-pukul></time></p>
     <p class="kaki-sisi">Data terenkripsi</p>

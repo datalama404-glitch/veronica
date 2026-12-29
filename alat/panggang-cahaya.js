@@ -1,5 +1,5 @@
 /* Menghitung cahaya celah kapal dengan ray tracing, lalu menyimpannya ke web/cahaya.js.
-   Jalankan ulang setiap kali bentuk kapal di web/kapal3d.js berubah: node alat/panggang-cahaya.js
+   Jalankan ulang setiap kali bentuk di web/kapal3d.js atau web/robot.js berubah: node alat/panggang-cahaya.js
    Tiap titik memancarkan sinar ke segala arah; makin banyak yang terhalang, makin gelap. */
 'use strict';
 const fs = require('node:fs');
@@ -12,7 +12,9 @@ function ambilModel() {
   const s = fs.readFileSync(path.join(WEB, 'kapal3d.js'), 'utf8');
   const awal = s.indexOf('  const MERAH'); const akhir = s.indexOf('  /* ---- Penggambar');
   if (awal < 0 || akhir < 0) throw new Error('Bagian model tidak ditemukan di kapal3d.js');
-  return new Function(`${s.slice(awal, akhir)}; return { bidang: buatModel().bidang, DATA };`)();
+  const r = fs.readFileSync(path.join(WEB, 'robot.js'), 'utf8');
+  // Veronica dulu, lalu tujuh robot lain
+  return new Function(`${r}; ${s.slice(awal, akhir)}; return ROBOT.RANCANGAN.map((f) => ({ bidang: buatModel(f).bidang, DATA }));`)();
 }
 
 function panggang({ bidang: b, DATA }) {
@@ -24,6 +26,8 @@ function panggang({ bidang: b, DATA }) {
     bagian[i] = b[i * 3 * DATA + 10] * 8 + b[i * 3 * DATA + 11];
   }
   // Pohon kotak pembatas
+  const tunggal = bagian.every((x) => x === bagian[0]); // robot tanpa ruas bergerak: tidak ada "bagian lain"
+  const JARAK = tunggal ? 2.4 : 3.5;
   const urut = Int32Array.from({ length: n }, (_, i) => i); const simpul = [];
   const batas = (i, k) => { const a = S[i * 9 + k]; const x = a + S[i * 9 + 3 + k]; const y = a + S[i * 9 + 6 + k]; return [Math.min(a, x, y), Math.max(a, x, y)]; };
   (function bangun(a, z) {
@@ -38,33 +42,38 @@ function panggang({ bidang: b, DATA }) {
     }
     return no;
   })(0, n);
-  const tumpuk = new Int32Array(64);
+  const tumpuk = new Int32Array(64); const K = new Float64Array(simpul.length * 6); const awalS = new Int32Array(simpul.length); const akhirS = new Int32Array(simpul.length); const kananS = new Int32Array(simpul.length);
+  simpul.forEach((s, i) => { K.set(s.kotak, i * 6); awalS[i] = s.a; akhirS[i] = s.z; kananS[i] = s.kanan; });
+  // Segitiga disusun menurut pohon, supaya berdekatan di memori
+  const U = new Float64Array(n * 9); const bagianU = new Int32Array(n);
+  urut.forEach((asal, i) => { U.set(S.subarray(asal * 9, asal * 9 + 9), i * 9); bagianU[i] = bagian[asal]; });
   // Jarak ke penghalang terdekat: dari bagian yang sama, dan dari bagian lain
-  function lacak(o, d, sendiri, hasil) {
-    let ds = 3.5; let dl = 6; let puncak = 0; tumpuk[puncak++] = 0;
+  function lacak(ox, oy, oz, dx, dy, dz, sendiri, hasil) {
+    let ds = JARAK; let dl = tunggal ? 0 : 6; let puncak = 1; tumpuk[0] = 0;
+    const ix = 1 / (dx || 1e-12); const iy = 1 / (dy || 1e-12); const iz = 1 / (dz || 1e-12);
     while (puncak) {
-      const no = tumpuk[--puncak]; const s = simpul[no]; const q = s.kotak;
-      let t0 = 0; let t1 = Math.max(ds, dl);
-      for (let k = 0; k < 3; k++) { const i = 1 / d[k]; let a = (q[k] - o[k]) * i; let c = (q[k + 3] - o[k]) * i; if (a > c) [a, c] = [c, a]; if (a > t0) t0 = a; if (c < t1) t1 = c; }
+      const no = tumpuk[--puncak]; const k = no * 6; const jauh = ds > dl ? ds : dl;
+      const x0 = (K[k] - ox) * ix; const x1 = (K[k + 3] - ox) * ix; const y0 = (K[k + 1] - oy) * iy; const y1 = (K[k + 4] - oy) * iy; const z0 = (K[k + 2] - oz) * iz; const z1 = (K[k + 5] - oz) * iz;
+      const t0 = Math.max(0, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)); const t1 = Math.min(jauh, Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
       if (t0 > t1) continue;
-      if (s.kanan) { tumpuk[puncak++] = s.kanan; tumpuk[puncak++] = no + 1; continue; }
-      for (let i = s.a; i < s.z; i++) {
-        const j = urut[i] * 9;
-        const [e1x, e1y, e1z, e2x, e2y, e2z] = [S[j + 3], S[j + 4], S[j + 5], S[j + 6], S[j + 7], S[j + 8]];
-        const px = d[1] * e2z - d[2] * e2y; const py = d[2] * e2x - d[0] * e2z; const pz = d[0] * e2y - d[1] * e2x;
-        const det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue;
-        const tx = o[0] - S[j]; const ty = o[1] - S[j + 1]; const tz = o[2] - S[j + 2];
-        const u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
+      if (kananS[no]) { tumpuk[puncak++] = kananS[no]; tumpuk[puncak++] = no + 1; continue; }
+      for (let i = awalS[no]; i < akhirS[no]; i++) {
+        const j = i * 9;
+        const e1x = U[j + 3]; const e1y = U[j + 4]; const e1z = U[j + 5]; const e2x = U[j + 6]; const e2y = U[j + 7]; const e2z = U[j + 8];
+        const px = dy * e2z - dz * e2y; const py = dz * e2x - dx * e2z; const pz = dx * e2y - dy * e2x;
+        const det = e1x * px + e1y * py + e1z * pz; if (det < 1e-12 && det > -1e-12) continue;
+        const f = 1 / det; const tx = ox - U[j]; const ty = oy - U[j + 1]; const tz = oz - U[j + 2];
+        const u = (tx * px + ty * py + tz * pz) * f; if (u < 0 || u > 1) continue;
         const qx = ty * e1z - tz * e1y; const qy = tz * e1x - tx * e1z; const qz = tx * e1y - ty * e1x;
-        const v = (d[0] * qx + d[1] * qy + d[2] * qz) / det; if (v < 0 || u + v > 1) continue;
-        const t = (e2x * qx + e2y * qy + e2z * qz) / det; if (t < 1e-4) continue;
-        if (bagian[urut[i]] === sendiri) { if (t < ds) ds = t; } else if (t < dl) dl = t;
+        const v = (dx * qx + dy * qy + dz * qz) * f; if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) * f; if (t < 1e-4) continue;
+        if (bagianU[i] === sendiri) { if (t < ds) ds = t; } else if (t < dl) dl = t;
       }
     }
-    hasil[0] = ds / 3.5; hasil[1] = dl / 6;
+    hasil[0] = ds / JARAK; hasil[1] = tunggal ? 1 : dl / 6;
   }
   const sebar = (n) => Array.from({ length: n }, (_, i) => { const r = Math.sqrt((i + 0.5) / n); const a = i * 2.399963; return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)]; });
-  const arah = sebar(SINAR); const sedikit = sebar(14);
+  const arah = sebar(tunggal ? 40 : SINAR); const sedikit = sebar(tunggal ? 8 : 14);
   const hasil = [0, 0];
   function terbuka(titik, m, no, sinar) {
     const a = Math.abs(m[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
@@ -72,7 +81,7 @@ function panggang({ bidang: b, DATA }) {
     const y = [m[1] * x[2] - m[2] * x[1], m[2] * x[0] - m[0] * x[2], m[0] * x[1] - m[1] * x[0]];
     const o = titik.map((v, k) => v + m[k] * 0.012);
     let sendiri = 0; let lain = 0;
-    for (const s of sinar) { lacak(o, [0, 1, 2].map((k) => x[k] * s[0] + y[k] * s[1] + m[k] * s[2]), no, hasil); sendiri += Math.sqrt(hasil[0]); lain += Math.sqrt(hasil[1]); }
+    for (const s of sinar) { lacak(o[0], o[1], o[2], x[0] * s[0] + y[0] * s[1] + m[0] * s[2], x[1] * s[0] + y[1] * s[1] + m[1] * s[2], x[2] * s[0] + y[2] * s[1] + m[2] * s[2], no, hasil); sendiri += Math.sqrt(hasil[0]); lain += Math.sqrt(hasil[1]); }
     return [sendiri / sinar.length, lain / sinar.length];
   }
   // Empat modul sama persis, jadi cukup modul pertama dan inti
@@ -102,10 +111,22 @@ function panggang({ bidang: b, DATA }) {
   return keluar;
 }
 
-if (require.main === module) {
-  const mulai = Date.now();
-  const model = ambilModel(); const data = panggang(model);
-  fs.writeFileSync(path.join(WEB, 'cahaya.js'), `/* Dibuat oleh alat/panggang-cahaya.js. Jangan diubah dengan tangan.\n   Satu byte per titik: 4 bit terbukanya dari bagian sendiri, 4 bit dari bagian lain. */\n'use strict';\nconst CAHAYA_KAPAL = { titik: ${model.bidang.length / model.DATA}, data: '${data.toString('base64')}' };\n`);
-  console.log(`${data.length} titik, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
-}
-module.exports = { ambilModel };
+// Tiap robot dihitung di proses sendiri, supaya cepat
+module.exports = { ambilModel, panggang };
+const { isMainThread, Worker, workerData, parentPort } = require('node:worker_threads');
+if (!isMainThread) parentPort.postMessage(panggang(ambilModel()[workerData]).toString('base64'));
+else if (require.main === module) (async () => {
+  const mulai = Date.now(); const model = ambilModel(); const hasil = []; let giliran = 0;
+  const urutan = model.map((_, i) => i).sort((a, b) => model[b].bidang.length - model[a].bidang.length); // yang berat dulu
+  const kerja = async () => {
+    while (giliran < model.length) {
+      const i = urutan[giliran++];
+      hasil[i] = await new Promise((ya, tidak) => new Worker(__filename, { workerData: i }).once('message', ya).once('error', tidak));
+      console.log(`robot ${i + 1}: ${model[i].bidang.length / model[i].DATA / 3} segitiga`);
+    }
+  };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(kerja));
+  const baris = hasil.map((data, i) => `  { titik: ${model[i].bidang.length / model[i].DATA}, data: '${data}' },`);
+  fs.writeFileSync(path.join(WEB, 'cahaya.js'), `/* Dibuat oleh alat/panggang-cahaya.js. Jangan diubah dengan tangan.\n   Satu byte per titik: 4 bit terbukanya dari bagian sendiri, 4 bit dari bagian lain. Urutannya sama dengan robot.js. */\n'use strict';\nconst CAHAYA_KAPAL = [\n${baris.join('\n')}\n];\n`);
+  console.log(`selesai dalam ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
+})();

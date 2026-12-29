@@ -1,5 +1,18 @@
 # Changelog VERONICA
 
+## 2026-12-29: Versi 1.2.0
+
+- Menu Portfolio menampilkan delapan robot berbeda (Veronica, Rampart, Bastion, Nova, Titan, Viper, Orbit, Kraken) yang berputar pelan membentuk lingkaran dan berhenti saat didekati mouse (`web/galeri.js`, bentuknya di `web/robot.js`).
+- Robot yang diklik melesat keluar, kembali dari kiri, lalu membuka isinya: gambar, tahun, peran atau klien, teknologi, alamat, dan deskripsi. Yang belum diisi menampilkan "Soon". Satu robot bisa memuat beberapa portfolio.
+- Tombol "Kunci" di kepala halaman berganti nama menjadi "Logout". Fungsinya sama: kunci enkripsi dihapus dari memori.
+- Menu "Login" berganti nama menjadi "Assignments", tempat mengisi portfolio. Jenis item Login untuk password tetap ada di dalamnya.
+- Gambar portfolio dikecilkan di browser (paling besar 25.000 karakter base64) lalu ikut dienkripsi bersama itemnya. Digambar ke kanvas, jadi CSP tidak dilonggarkan. Server tidak berubah.
+- `alat/panggang-cahaya.js` menghitung kedelapan robot sekaligus. Jalankan ulang kalau `robot.js` berubah.
+
+## 2026-12-29: Versi 1.1.0
+
+- Menu dan jenis item "Wi-Fi" diganti "Portfolio": judul, peran atau klien, alamat situs, dan catatan. Item Wi-Fi lama (termasuk di file cadangan) dibaca sebagai Login, isinya tetap utuh.
+
 ## 2026-12-29: Tampilan cetak biru Stark
 
 - Halaman Masuk dan Daftar mengikuti gambar cetak biru dari pemilik: kapal VERONICA, tampak samping, dan bingkai bersudut potong.

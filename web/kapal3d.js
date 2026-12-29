@@ -2,7 +2,7 @@
    WebGL bawaan browser tanpa library. Hanya hiasan: tidak membaca isian apa pun.
    Kalau WebGL tidak tersedia, gambar kapal.svg tetap tampil. */
 'use strict';
-(() => {
+const KAPAL3D = (() => {
   /* ---- Model. Satuan meter; y ke hidung kapal. Empat modul mengelilingi inti di sumbu y. ---- */
   const MERAH = [0.44, 0.012, 0.028]; const MARUN = [0.27, 0.008, 0.022];
   const PERAK = [0.42, 0.44, 0.49]; const PUTIH = [0.68, 0.70, 0.75];
@@ -12,23 +12,26 @@
   // Ruas yang bisa bergerak sendiri
   const INTI = 0; const RUAS_HIDUNG = 1; const RUAS_DADA = 2; const RUAS_KAKI = 3; const RUAS_PENDORONG = 4;
 
-  function buatModel() {
+  /** Tanpa rancangan: VERONICA. Dengan rancangan (robot.js): robot lain, dibuat dengan alat yang sama. */
+  function buatModel(rancang = null) {
     const bidang = [];
     const garis = [];
     const api = [];
     let sudut = 0; // putaran modul terhadap sumbu y
     let ruasKini = INTI;
     const letak = () => [Math.round(sudut / (Math.PI / 4)), ruasKini];
-    const ubah = ([x, y, z]) => { const c = Math.cos(sudut); const s = Math.sin(sudut); return [x * c + z * s, y, z * c - x * s]; };
+    let pindah = null; // pemindahan tambahan untuk bagian robot: { m: 3 kolom, t }
+    const lurus = (p, titik) => (pindah ? [0, 1, 2].map((i) => pindah.m[0][i] * p[0] + pindah.m[1][i] * p[1] + pindah.m[2][i] * p[2] + (titik ? pindah.t[i] : 0)) : p);
+    const ubah = (p, titik = true) => { const [x, y, z] = lurus(p, titik); const c = Math.cos(sudut); const s = Math.sin(sudut); return [x * c + z * s, y, z * c - x * s]; };
 
     const segitiga = (a, b, c, warna, nyala = 0, arah = null) => {
-      const t = [a, b, c].map(ubah);
+      const t = [a, b, c].map((p) => ubah(p));
       const u = t[1].map((v, i) => v - t[0][i]);
       const w = t[2].map((v, i) => v - t[0][i]);
       const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
       const l = Math.hypot(...n);
       if (l < 1e-9) return;
-      t.forEach((p, i) => bidang.push(...p, ...(arah ? ubah(arah[i]) : n.map((v) => v / l)), ...warna, nyala, ...letak()));
+      t.forEach((p, i) => bidang.push(...p, ...(arah ? ubah(arah[i], false) : n.map((v) => v / l)), ...warna, nyala, ...letak()));
     };
     const ruas = (a, b, terang = 1) => { for (const p of [a, b]) garis.push(...ubah(p), 0, 0, 0, terang, 0, 0, -1, ...letak()); };
     const lingkar = (titik, terang) => titik.forEach((p, i) => ruas(p, titik[(i + 1) % titik.length], terang));
@@ -238,12 +241,19 @@
       }
     };
 
-    for (let i = 0; i < 4; i++) {
+    const pada = (m, t, isi) => {
+      const lama = pindah;
+      pindah = lama ? { m: m.map((k) => lurus(k, false)), t: lurus(t, true) } : { m, t };
+      isi(); pindah = lama;
+    };
+    if (rancang) rancang({ segitiga, kulit, kotak, tabung, pada, acak, titikApi: (p, n, u, lapisan) => api.push(...ubah(p), ...ubah(n, false), u, lapisan, 0, 2, ...letak()) });
+    else for (let i = 0; i < 4; i++) {
       sudut = i * Math.PI / 2; modul();
       sudut += Math.PI / 4; ruasKini = RUAS_PENDORONG; pendorong(); semburan();
     }
     sudut = 0; ruasKini = INTI;
     /* Inti dengan reaktor segi delapan di kedua ujungnya */
+    if (!rancang) {
     tabung([[3.0, 1.1], [2.6, 1.5], [-3.2, 1.5], [-3.6, 1.35]], 8, GELAP);
     for (let i = 0; i < 6; i++) tabung([[2.2 - i, 1.62], [1.8 - i, 1.62]], 8, ABU, { sabuk: 0.6, rusuk: 0.6 });
     for (const [y, a] of [[-3.6, -1], [3.0, 1]]) {
@@ -259,6 +269,7 @@
         const c = [p(0.64, -0.06), p(0.9, -0.05), p(0.9, 0.05), p(0.64, 0.06)];
         kulit([c, c.map(([x, , z]) => [x, y1 - a * 0.1, z])], ABU, { rusuk: 0.4, sabuk: 0.6 });
       }
+    }
     }
     /* Haluskan arah permukaan: titik yang sama dirata-rata dengan bidang tetangga yang sudutnya landai,
        sedangkan tepi yang tajam tetap tajam. */
@@ -326,7 +337,7 @@
     }`;
   // batas: di atasnya kapal sudah berwarna, di bawahnya masih cetak biru
   const FRAGMEN = `#extension GL_OES_standard_derivatives : enable
-    precision highp float; varying vec2 vK; varying vec2 vU; uniform sampler2D peta; uniform sampler2D tekstur; uniform float adaBayang; uniform float batas; uniform float pilih; uniform vec2 sorot; uniform vec2 saja; varying vec2 vG; uniform float waktu; uniform float merah; uniform float kuat; varying float vT; varying vec3 vN; varying vec3 vM; varying vec3 vP; varying vec3 vL; varying vec4 vW;
+    precision highp float; varying vec2 vK; varying vec2 vU; uniform sampler2D peta; uniform sampler2D tekstur; uniform float adaBayang; uniform vec4 petak; uniform float batas; uniform float pilih; uniform vec2 sorot; uniform vec2 saja; varying vec2 vG; uniform float waktu; uniform float merah; uniform float kuat; varying float vT; varying vec3 vN; varying vec3 vM; varying vec3 vP; varying vec3 vL; varying vec4 vW;
     uniform float api;
     // Studio foto buatan yang dipantulkan permukaan: lampu kotak kiri atas, lampu panjang di atas dan kanan, cincin merah di lantai
     vec3 studio(vec3 d, float kasar) {
@@ -347,7 +358,7 @@
       b.z -= .0022; float h = 0.;
       for (int i = 0; i < 5; i++) {
         float a = float(i) * 1.2566 + .4;
-        h += step(b.z, texture2D(peta, b.xy + vec2(cos(a), sin(a)) * .0017).r);
+        h += step(b.z, texture2D(peta, petak.xy + (b.xy + vec2(cos(a), sin(a)) * .0017) * petak.zw).r);
       }
       return h * .2;
     }
@@ -430,13 +441,13 @@
   const BENTUK = {
     semua: [0, 0, 0, 0, 0, 0, -0.42, 0.16, 1],
     login: [-0.45, -0.85, 1.0, 0, 0.2, 0, -0.6, 0.2, 0.98], // robot berdiri di empat kaki
-    wifi: [-1.05, 0.25, -0.3, 0.2, 0.5, 0, -0.35, 0.5, 0.95], // hidung membuka seperti antena
+    portfolio: [-1.05, 0.25, -0.3, 0.2, 0.5, 0, -0.35, 0.5, 0.95], // hidung membuka seperti antena
     kartu: [0, 0, 0, 1.9, -0.1, 0.785, -0.2, 0.3, 0.86], // modul terlepas dari inti
     catatan: [0.25, 0.75, 0.3, 0, 0.1, 0.2, -0.45, 0.12, 0.95], // kaki mengembang
     favorit: [-0.2, 0.1, 1.3, 0, 0.3, 0, -0.785, 0.95, 0.72], // bintang penuh dengan reaktor terlihat
   };
-  const NAMA = { semua: 'Siaga', login: 'Robot', wifi: 'Antena', kartu: 'Modul lepas', catatan: 'Kaki mekar', favorit: 'Bintang' };
-  const TURUN = { semua: -0.6, login: 1.7, wifi: -0.5, kartu: -0.3, catatan: 1.8, favorit: 1.2 };
+  const NAMA = { semua: 'Siaga', login: 'Robot', portfolio: 'Antena', kartu: 'Modul lepas', catatan: 'Kaki mekar', favorit: 'Bintang' };
+  const TURUN = { semua: -0.6, login: 1.7, portfolio: -0.5, kartu: -0.3, catatan: 1.8, favorit: 1.2 };
   const LAMA = 1900; // lama terbang ke panel dan kembali
   const tenang = matchMedia('(prefers-reduced-motion: reduce)');
   // Olahan layar penuh: 1 ambil yang menyala, 2 kaburkan, 3 salin apa adanya, 4 tempel pijar
@@ -457,8 +468,8 @@
   /** Terbukanya tiap titik terhadap cahaya, dari cahaya.js. Kalau bentuk kapal sudah berubah, semua dianggap terbuka. */
   function bacaCahaya(jumlah) {
     const hasil = new Uint8Array(jumlah * 2).fill(255); const b = model.bidang; const titik = b.length / DATA;
-    if (typeof CAHAYA_KAPAL === 'undefined' || CAHAYA_KAPAL.titik !== titik) return hasil;
-    const isi = atob(CAHAYA_KAPAL.data); const ke = [0, 0, 0, 0]; let modul = 0; // satu hitungan per modul bersama pendorongnya
+    if (typeof CAHAYA_KAPAL === 'undefined' || CAHAYA_KAPAL[0]?.titik !== titik) return hasil;
+    const isi = atob(CAHAYA_KAPAL[0].data); const ke = [0, 0, 0, 0]; let modul = 0; // satu hitungan per modul bersama pendorongnya
     for (let i = 0; i < titik; i++) if (b[i * DATA + 11] && b[i * DATA + 10] < 2) modul++;
     let inti = modul;
     for (let i = 0; i < titik; i++) {
@@ -575,10 +586,10 @@
     };
   }
 
-  function pasang(gambar) {
-    const kanvas = document.createElement('canvas');
+  /** WebGL di satu kanvas: shader, data model, tekstur, bayangan, dan olahan layar. null kalau tidak didukung. */
+  function buatMesin(kanvas, bahan) {
     const gl = kanvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
-    if (!gl) return;
+    if (!gl) return null;
     gl.getExtension('OES_standard_derivatives');
     const susun = (...sumber) => {
       const hasil = gl.createProgram();
@@ -590,9 +601,9 @@
       return gl.getProgramParameter(hasil, gl.LINK_STATUS) ? hasil : null;
     };
     const program = susun(VERTEKS, FRAGMEN); const olah = susun(OLAH_V, OLAH_F);
-    if (!program || !olah) return;
+    if (!program || !olah) return null;
     gl.useProgram(program);
-    model ??= buatModel();
+    const { model, cahaya: nilaiCahaya, peta: [petaL, petaT] = [1024, 1024] } = bahan();
     const semua = new Float32Array(model.bidang.length + model.garis.length + model.api.length + 3 * DATA);
     const layarPenuh = semua.length / DATA - 3; // satu segitiga yang menutupi layar
     semua.set([-1, -1, 0], layarPenuh * DATA); semua.set([3, -1, 0], (layarPenuh + 1) * DATA); semua.set([-1, 3, 0], (layarPenuh + 2) * DATA);
@@ -605,7 +616,7 @@
     gl.enableVertexAttribArray(w); gl.vertexAttribPointer(w, 4, gl.FLOAT, false, DATA * 4, 24);
     gl.enableVertexAttribArray(m); gl.vertexAttribPointer(m, 2, gl.FLOAT, false, DATA * 4, 40);
     const cahaya = gl.getAttribLocation(program, 'k');
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, bacaCahaya(semua.length / DATA), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, nilaiCahaya(semua.length / DATA), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(cahaya); gl.vertexAttribPointer(cahaya, 2, gl.UNSIGNED_BYTE, true, 0, 0);
 
     // Tekstur: 0 peta bayangan, 1 noda logam, 2 bahan olahan layar
@@ -633,13 +644,14 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     }
-    const PETA = 1024; let peta = null; let bayangan = null;
+    let peta = null; let bayangan = null;
     if (gl.getExtension('WEBGL_depth_texture')) {
-      const warna = buatGambar(2, PETA, PETA);
-      peta = buatGambar(0, PETA, PETA, null, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+      const warna = buatGambar(2, petaL, petaT);
+      peta = buatGambar(0, petaL, petaT, null, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
       bayangan = buatBingkai(warna, peta);
       if (!bayangan.siap) bayangan = null;
     }
+    const uPetak = gl.getUniformLocation(program, 'petak'); gl.uniform4f(uPetak, 0, 0, 1, 1);
     const uBayang = gl.getUniformLocation(program, 'bayang');
     gl.uniform1i(gl.getUniformLocation(program, 'peta'), 0); gl.uniform1i(gl.getUniformLocation(program, 'tekstur'), 1);
     gl.uniform1f(gl.getUniformLocation(program, 'adaBayang'), bayangan ? 1 : 0);
@@ -657,6 +669,48 @@
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+
+    // Kanvas bantu seperempat ukuran untuk pantulan lantai dan pijar; dibuat ulang saat ukuran kanvas berubah
+    let kecil = null;
+    function siapkanKecil() {
+      const { width: l, height: t } = kanvas;
+      if (kecil?.l === l && kecil.t === t) return kecil;
+      if (kecil) { for (const b of [kecil.a, kecil.b]) { gl.deleteRenderbuffer(b.dalam); gl.deleteTexture(b.warna); gl.deleteFramebuffer(b); } gl.deleteTexture(kecil.penuh); }
+      const [kl, kt] = [Math.max(1, l >> 2), Math.max(1, t >> 2)];
+      const [a, b] = [0, 1].map(() => buatBingkai(buatGambar(2, kl, kt), null, kl, kt));
+      kecil = { l, t, kl, kt, a, b, penuh: buatGambar(2, l, t) };
+      return kecil;
+    }
+    function olahkan(cara, asal, tujuan, dx = 0, dy = 0) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, tujuan);
+      gl.viewport(0, 0, tujuan ? kecil.kl : kecil.l, tujuan ? kecil.kt : kecil.t);
+      gl.bindTexture(gl.TEXTURE_2D, asal);
+      gl.uniform1f(uCara, cara); gl.uniform2f(uLangkah, dx, dy);
+      if (tujuan) gl.disable(gl.BLEND); else gl.enable(gl.BLEND);
+      gl.drawArrays(gl.TRIANGLES, layarPenuh, 3);
+    }
+    function mulaiOlah() { gl.useProgram(olah); gl.disable(gl.DEPTH_TEST); gl.activeTexture(gl.TEXTURE2); }
+    function selesaiOlah() { gl.useProgram(program); gl.enable(gl.DEPTH_TEST); }
+
+    // Pijar: bagian paling terang menyebar ke sekitarnya seperti di lensa kamera
+    function gambarPijar() {
+      const { a, b, kl, kt, l, t, penuh } = siapkanKecil();
+      mulaiOlah();
+      gl.bindTexture(gl.TEXTURE_2D, penuh); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, l, t);
+      olahkan(1, penuh, a, 1 / l, 1 / t);
+      for (const j of [1, 2.4]) { olahkan(2, a.warna, b, j / kl, 0); olahkan(2, b.warna, a, 0, j / kt); }
+      olahkan(4, a.warna, null);
+      selesaiOlah();
+    }
+
+    return { gl, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar };
+  }
+
+  function pasang(gambar) {
+    const kanvas = document.createElement('canvas');
+    const mesin = buatMesin(kanvas, () => ({ model: (model ??= buatModel()), cahaya: bacaCahaya }));
+    if (!mesin) return;
+    const { gl, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar } = mesin;
     kanvas.className = 'kapal kapal-3d';
     kanvas.setAttribute('aria-hidden', 'true');
     gambar.replaceWith(kanvas);
@@ -690,32 +744,10 @@
       gl.depthMask(true);
     }
 
-    // Kanvas bantu seperempat ukuran untuk pantulan lantai dan pijar; dibuat ulang saat ukuran kanvas berubah
-    let kecil = null;
-    function siapkanKecil() {
-      const { width: l, height: t } = kanvas;
-      if (kecil?.l === l && kecil.t === t) return kecil;
-      if (kecil) { for (const b of [kecil.a, kecil.b]) { gl.deleteRenderbuffer(b.dalam); gl.deleteTexture(b.warna); gl.deleteFramebuffer(b); } gl.deleteTexture(kecil.penuh); }
-      const [kl, kt] = [Math.max(1, l >> 2), Math.max(1, t >> 2)];
-      const [a, b] = [0, 1].map(() => buatBingkai(buatGambar(2, kl, kt), null, kl, kt));
-      kecil = { l, t, kl, kt, a, b, penuh: buatGambar(2, l, t) };
-      return kecil;
-    }
-    function olahkan(cara, asal, tujuan, dx = 0, dy = 0) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, tujuan);
-      gl.viewport(0, 0, tujuan ? kecil.kl : kecil.l, tujuan ? kecil.kt : kecil.t);
-      gl.bindTexture(gl.TEXTURE_2D, asal);
-      gl.uniform1f(uCara, cara); gl.uniform2f(uLangkah, dx, dy);
-      if (tujuan) gl.disable(gl.BLEND); else gl.enable(gl.BLEND);
-      gl.drawArrays(gl.TRIANGLES, layarPenuh, 3);
-    }
-    function mulaiOlah() { gl.useProgram(olah); gl.disable(gl.DEPTH_TEST); gl.activeTexture(gl.TEXTURE2); }
-    function selesaiOlah() { gl.useProgram(program); gl.enable(gl.DEPTH_TEST); }
-
     function gambarBayangan() {
       if (!bayangan) return;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); // tidak boleh dibaca selama ditulisi
-      gl.bindFramebuffer(gl.FRAMEBUFFER, bayangan); gl.viewport(0, 0, PETA, PETA);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bayangan); gl.viewport(0, 0, 1024, 1024);
       gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false);
       gl.uniform1f(uBayang, 1); gl.uniform1f(uPilih, 2); gl.uniform1f(uLantai, 0);
       gl.drawArrays(gl.TRIANGLES, 0, model.bidang.length / DATA);
@@ -732,22 +764,11 @@
       gl.drawArrays(gl.TRIANGLES, 0, model.bidang.length / DATA);
       gambarApi(dekat);
       mulaiOlah();
-      const satuan = skala / kecil.t / 2; // satu satuan kapal dalam bagian tinggi layar
+      const satuan = skala / kanvas.height / 2; // satu satuan kapal dalam bagian tinggi layar
       gl.uniform2f(uGaris, 0.5 + lantai / kini9[8] * satuan, 1 / (3.6 * satuan));
       olahkan(2, a.warna, b, 1 / kl, 0); olahkan(2, b.warna, a, 0, 1 / kt);
       gl.uniform2f(uGaris, 0, 0);
       olahkan(3, a.warna, null);
-      selesaiOlah();
-    }
-
-    // Pijar: bagian paling terang menyebar ke sekitarnya seperti di lensa kamera
-    function gambarPijar() {
-      const { a, b, kl, kt, l, t, penuh } = siapkanKecil();
-      mulaiOlah();
-      gl.bindTexture(gl.TEXTURE_2D, penuh); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, l, t);
-      olahkan(1, penuh, a, 1 / l, 1 / t);
-      for (const j of [1, 2.4]) { olahkan(2, a.warna, b, j / kl, 0); olahkan(2, b.warna, a, 0, j / kt); }
-      olahkan(4, a.warna, null);
       selesaiOlah();
     }
 
@@ -1055,4 +1076,6 @@
   });
 
   for (const g of document.querySelectorAll('img.kapal')) pasang(g);
+  // Dipakai bersama oleh galeri.js
+  return { DATA, BENTUK, buatModel, buatMesin, bacaCahaya, modelUtama: () => (model ??= buatModel()), suara };
 })();

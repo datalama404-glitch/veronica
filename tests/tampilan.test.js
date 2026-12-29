@@ -28,15 +28,21 @@ test('kekuatan password', () => {
   for (let i = 0; i < 50; i++) assert.equal(app.kekuatan(app.buatPassword(20, Object.keys(app.HURUF))).skor, 4);
 });
 
+test('item Wi-Fi dari versi 1.0 menjadi Login tanpa kehilangan isi', () => {
+  const isi = app.rapikan({ judul: 'Poli', jenis: 'wifi', username: 'POLI-5G', password: 'rahasia', catatan: 'lantai 2', favorit: true });
+  assert.equal(JSON.stringify(isi), JSON.stringify({ judul: 'Poli', jenis: 'login', username: 'POLI-5G', password: 'rahasia', url: '', catatan: 'lantai 2', favorit: true }));
+  assert.equal(app.rapikan({ judul: 'Web', jenis: 'portfolio' }).jenis, 'portfolio');
+});
+
 test('pencarian dan filter', () => {
   const it = (judul, x = {}) => ({ id: judul, isi: { judul, jenis: 'login', username: '', password: 'zebra', url: '', catatan: '', favorit: false, ...x } });
-  const d = [it('SIMRS', { username: 'budi' }), it('Wi-Fi Poli', { jenis: 'wifi' }), it('Email', { favorit: true, url: 'mail.contoh.id' })];
+  const d = [it('SIMRS', { username: 'budi' }), it('Web Klinik', { jenis: 'portfolio' }), it('Email', { favorit: true, url: 'mail.contoh.id' })];
   const cari = (o) => app.saringItem(d, o).map((i) => i.id);
-  assert.deepEqual(cari({}), ['Email', 'SIMRS', 'Wi-Fi Poli']);
+  assert.deepEqual(cari({}), ['Email', 'SIMRS', 'Web Klinik']);
   assert.deepEqual(cari({ cari: 'BUDI sim' }), ['SIMRS']);
   assert.deepEqual(cari({ cari: 'contoh' }), ['Email']);
   assert.deepEqual(cari({ cari: 'zebra' }), [], 'password tidak ikut dicari');
-  assert.deepEqual(cari({ jenis: 'wifi' }), ['Wi-Fi Poli']);
+  assert.deepEqual(cari({ jenis: 'portfolio' }), ['Web Klinik']);
   assert.deepEqual(cari({ favorit: true }), ['Email']);
 });
 
@@ -59,4 +65,14 @@ test('kunci otomatis: diam 5 menit, atau tab tersembunyi selama batas', () => {
   assert.equal(sisa(2 * M, M), M);
   assert.equal(sisa(3 * M, M), 0);
   assert.ok(sisa(5 * M, 4 * M) <= 0);
+});
+
+test('portfolio: data tambahan terbaca, item lain tidak berubah bentuk', () => {
+  const p = app.rapikan({ judul: 'Antrean', jenis: 'portfolio', tahun: '2026', teknologi: 'Laravel', robot: '3', gambar: 'QUJD' });
+  assert.deepEqual([p.tahun, p.teknologi, p.robot, p.gambar], ['2026', 'Laravel', '3', 'QUJD']);
+  assert.equal('gambar' in app.rapikan({ judul: 'Email', gambar: 5 }), false);
+  const d = [{ id: 'a', isi: p }, { id: 'b', isi: app.rapikan({ judul: 'Email', jenis: 'login' }) }];
+  assert.deepEqual(app.saringItem(d, { jenis: 'login' }).map((i) => i.id), ['a', 'b'], 'Assignments memuat keduanya');
+  assert.deepEqual(app.saringItem(d, { jenis: 'portfolio' }).map((i) => i.id), ['a']);
+  assert.deepEqual(app.saringItem(d, { cari: 'laravel' }).map((i) => i.id), ['a']);
 });

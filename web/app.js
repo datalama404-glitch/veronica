@@ -160,18 +160,22 @@ function kekuatan(password) {
 
 const JENIS = {
   login: { nama: 'Login', isian: ['username', 'password', 'url'], label: { username: 'Username', password: 'Password' } },
-  wifi: { nama: 'Wi-Fi', isian: ['username', 'password'], label: { username: 'Nama Wi-Fi', password: 'Password Wi-Fi' } },
+  portfolio: { nama: 'Portfolio', isian: ['username', 'url'], label: { username: 'Peran atau klien', password: 'Password', catatan: 'Deskripsi' } },
   kartu: { nama: 'Kartu', isian: ['username', 'password'], label: { username: 'Nomor kartu', password: 'PIN' } },
   catatan: { nama: 'Catatan', isian: [], label: { username: 'Username', password: 'Password' } },
 };
 
-/** Memastikan bentuk data, untuk berjaga kalau ada item dari versi lain. */
+const TAMBAHAN = ['tahun', 'teknologi', 'robot', 'gambar']; // gambar: isi file base64, robot: '1' sampai '8'
+
+/** Memastikan bentuk data, untuk berjaga kalau ada item dari versi lain. Jenis yang tidak dikenal, termasuk Wi-Fi dari versi 1.0, menjadi Login. */
 function rapikan(isi) {
   const teks = (v) => (typeof v === 'string' ? v : '');
   return {
     judul: teks(isi.judul), jenis: Object.hasOwn(JENIS, isi.jenis) ? isi.jenis : 'login',
     username: teks(isi.username), password: teks(isi.password), url: teks(isi.url),
     catatan: teks(isi.catatan), favorit: isi.favorit === true,
+    // Khusus portfolio; ditulis hanya kalau berisi, supaya item lain bentuknya tetap
+    ...Object.fromEntries(TAMBAHAN.filter((b) => teks(isi[b])).map((b) => [b, isi[b]])),
   };
 }
 
@@ -180,9 +184,10 @@ function saringItem(daftar, { cari = '', jenis = '', favorit = false }) {
   const kata = cari.toLowerCase().split(/\s+/).filter(Boolean);
   return daftar
     .filter(({ isi }) => {
-      if (jenis && isi.jenis !== jenis) return false;
+      // Assignments (login) juga memuat portfolio, karena di sanalah portfolio diisi
+      if (jenis && isi.jenis !== jenis && !(jenis === 'login' && isi.jenis === 'portfolio')) return false;
       if (favorit && !isi.favorit) return false;
-      const teks = [isi.judul, isi.username, isi.url, isi.catatan].join('\n').toLowerCase();
+      const teks = [isi.judul, isi.username, isi.url, isi.catatan, isi.tahun, isi.teknologi].join('\n').toLowerCase();
       return kata.every((k) => teks.includes(k));
     })
     .sort((a, b) => Number(b.isi.favorit) - Number(a.isi.favorit) || a.isi.judul.localeCompare(b.isi.judul, 'id'));
@@ -449,6 +454,9 @@ function mulaiTampilan() {
     saring = { jenis: '', favorit: false };
     kabariKapal(true);
     for (const f of document.querySelectorAll('form')) f.reset();
+    pakaiGambar('');
+    el('lihat-gambar').width = 0;
+    gambarPortfolio();
     for (const d of document.querySelectorAll('dialog[open]')) tutupDialog(d);
     el('cari').value = '';
     el('daftar-item').replaceChildren();
@@ -586,6 +594,7 @@ function mulaiTampilan() {
     el('saring-favorit').setAttribute('aria-pressed', String(saring.favorit));
     for (const t of document.querySelectorAll('[data-saring]')) t.dataset.jumlah = saringItem(items, { jenis: t.dataset.saring }).length;
     el('saring-favorit').dataset.jumlah = saringItem(items, { favorit: true }).length;
+    gambarPortfolio();
     el('jumlah-item').textContent = items.length;
     const lemah = items.filter(({ isi }) => isi.jenis === 'login' && isi.password && kekuatan(isi.password).skor < 2).length;
     el('jumlah-lemah').textContent = lemah;
@@ -648,6 +657,8 @@ function mulaiTampilan() {
   /** Kapal 3D (kapal3d.js) berubah bentuk mengikuti menu. Hanya nama menu yang dikirim, bukan isi brankas. */
   function kabariKapal(diam = false) {
     const menu = saring.favorit ? 'favorit' : saring.jenis || 'semua';
+    tutupPortfolio(true);
+    document.querySelector('.ruang').dataset.menu = menu;
     document.dispatchEvent(new CustomEvent('veronica:menu', { detail: { menu, diam } }));
   }
 
@@ -655,6 +666,7 @@ function mulaiTampilan() {
   for (const t of document.querySelectorAll('[data-saring]')) {
     t.addEventListener('click', () => {
       saring = { jenis: t.dataset.saring, favorit: false };
+      t.scrollIntoView({ block: 'nearest', inline: 'center' }); // di HP menunya bisa digeser
       gambarDaftar();
       kabariKapal();
     });
@@ -665,7 +677,137 @@ function mulaiTampilan() {
     kabariKapal();
   });
 
+  /* --- Portfolio: judul di atas robot, dan panel isinya --- */
+
+  let robotDibuka = 0; let urutanPortfolio = 0;
+  const milikRobot = (n) => saringItem(items, { jenis: 'portfolio' }).filter(({ isi }) => (Number(isi.robot) || 1) === n);
+
+  function gambarPortfolio() {
+    for (const b of document.querySelectorAll('.robot')) {
+      const punya = milikRobot(Number(b.dataset.robot));
+      b.querySelector('b').textContent = punya.length ? punya[0].isi.judul + (punya.length > 1 ? ` +${punya.length - 1}` : '') : 'Soon';
+      b.classList.toggle('berisi', punya.length > 0);
+    }
+    if (robotDibuka) isiPanelPortfolio();
+  }
+
+  /** Menggambar file base64 ke kanvas. Gambar tidak pernah menjadi alamat, jadi CSP tetap ketat. */
+  async function gambarKe(kanvas, base64) {
+    kanvas.hidden = true;
+    kanvas.dataset.sidik = base64.length;
+    if (!base64) return;
+    try {
+      const g = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]));
+      if (kanvas.dataset.sidik !== String(base64.length) || !sesi) return;
+      kanvas.width = g.width;
+      kanvas.height = g.height;
+      kanvas.getContext('2d').drawImage(g, 0, 0);
+      g.close();
+      kanvas.hidden = false;
+    } catch { /* gambar rusak: panel tetap tampil tanpa gambar */ }
+  }
+
+  function isiPanelPortfolio() {
+    const punya = milikRobot(robotDibuka);
+    urutanPortfolio = punya.length ? urutanPortfolio % punya.length : 0;
+    const isi = punya[urutanPortfolio]?.isi;
+    const nama = document.querySelector(`.robot[data-robot="${robotDibuka}"] small`).textContent;
+    el('isi-portfolio').classList.toggle('kosong', !isi);
+    el('pf-robot').textContent = `${nama}, robot ${robotDibuka} dari 8`;
+    el('pf-judul').textContent = isi ? isi.judul : 'Soon';
+    const baris = [];
+    for (const [k, v] of isi ? [['Tahun', isi.tahun], ['Peran atau klien', isi.username], ['Teknologi', isi.teknologi], ['Alamat', isi.url]] : []) {
+      if (v) baris.push(buat('dt', '', k), buat('dd', '', v));
+    }
+    el('pf-data').replaceChildren(...baris);
+    el('pf-catatan').textContent = isi ? isi.catatan : 'Belum ada portfolio di robot ini.';
+    const url = isi && urlAman(isi.url);
+    el('pf-buka').hidden = !url;
+    if (url) el('pf-buka').href = url; else el('pf-buka').removeAttribute('href');
+    el('pf-ubah').textContent = isi ? 'Ubah' : 'Isi portfolio';
+    el('pf-geser').hidden = punya.length < 2;
+    el('pf-nomor').textContent = `${urutanPortfolio + 1} dari ${punya.length}`;
+    el('pf-gambar').setAttribute('aria-label', isi ? `Gambar ${isi.judul}` : '');
+    gambarKe(el('pf-gambar'), isi?.gambar || '');
+  }
+
+  function tutupPortfolio(langsung = false) {
+    if (!robotDibuka) return;
+    const n = robotDibuka;
+    robotDibuka = 0;
+    el('isi-portfolio').hidden = true;
+    for (const b of ['pf-judul', 'pf-catatan', 'pf-robot']) el(b).textContent = '';
+    el('pf-data').replaceChildren();
+    el('pf-buka').removeAttribute('href');
+    el('pf-gambar').width = 0;
+    document.dispatchEvent(new CustomEvent('veronica:pulang', { detail: { langsung } }));
+    if (!langsung) document.querySelector(`.robot[data-robot="${n}"]`).focus({ focusVisible: false });
+  }
+
+  document.addEventListener('veronica:robot', ({ detail }) => {
+    if (!sesi) return;
+    robotDibuka = detail;
+    urutanPortfolio = 0;
+    isiPanelPortfolio();
+    el('isi-portfolio').hidden = false;
+    el('pf-judul').focus({ preventScroll: true });
+  });
+  el('pf-tutup').addEventListener('click', () => tutupPortfolio());
+  el('isi-portfolio').addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupPortfolio(); });
+  el('pf-lanjut').addEventListener('click', () => { urutanPortfolio++; isiPanelPortfolio(); });
+  el('pf-ubah').addEventListener('click', () => bukaForm(milikRobot(robotDibuka)[urutanPortfolio] || null, robotDibuka));
+
   /* --- Form item --- */
+
+  // Batas satu item di server 45.000 karakter setelah dienkripsi, jadi gambar dibuat paling besar sekian karakter base64
+  const GAMBAR_MAKS = 25000;
+  let gambarForm = '';
+
+  /** Mengecilkan gambar sampai muat. Hasilnya base64 tanpa awalan. */
+  async function kecilkanGambar(file) {
+    let g;
+    try { g = await createImageBitmap(file); } catch { throw new Error('File itu bukan gambar yang bisa dibaca. Pakai JPG, PNG, atau WebP.'); }
+    const kanvas = document.createElement('canvas');
+    for (const lebar of [960, 800, 640, 480, 360, 240]) {
+      const f = Math.min(1, lebar / Math.max(g.width, g.height));
+      kanvas.width = Math.max(1, Math.round(g.width * f));
+      kanvas.height = Math.max(1, Math.round(g.height * f));
+      const k = kanvas.getContext('2d');
+      k.fillStyle = '#fff'; // bagian tembus pandang menjadi putih
+      k.fillRect(0, 0, kanvas.width, kanvas.height);
+      k.drawImage(g, 0, 0, kanvas.width, kanvas.height);
+      for (const mutu of [0.82, 0.68, 0.52]) {
+        const isi = kanvas.toDataURL('image/webp', mutu).split(',')[1];
+        if (isi.length <= GAMBAR_MAKS) { g.close(); return isi; }
+      }
+    }
+    throw new Error('Gambar tidak bisa dikecilkan. Coba gambar lain.');
+  }
+  function pakaiGambar(isi) {
+    gambarForm = isi;
+    el('hapus-gambar').hidden = !isi;
+    return gambarKe(el('lihat-gambar'), isi);
+  }
+  const PETUNJUK_GAMBAR = el('info-gambar').textContent;
+  el('item-gambar').addEventListener('change', async () => {
+    const file = el('item-gambar').files[0];
+    if (!file) return;
+    const k = kunjungan;
+    el('info-gambar').textContent = 'Mengecilkan gambar…';
+    try {
+      const isi = await kecilkanGambar(file);
+      if (k !== kunjungan) return;
+      await pakaiGambar(isi);
+      el('info-gambar').textContent = `Siap disimpan, ${Math.round(isi.length * 0.75 / 1024)} KB.`;
+    } catch (err) {
+      if (k === kunjungan) el('info-gambar').textContent = err.message;
+    }
+    el('item-gambar').value = '';
+  });
+  el('hapus-gambar').addEventListener('click', () => { pakaiGambar(''); el('info-gambar').textContent = PETUNJUK_GAMBAR; });
+  document.querySelectorAll('.robot').forEach((b) => {
+    el('item-robot').append(new Option(`${b.dataset.robot}. ${b.querySelector('small').textContent}`, b.dataset.robot));
+  });
 
   const BIDANG = ['judul', 'username', 'password', 'url', 'catatan'];
 
@@ -673,6 +815,7 @@ function mulaiTampilan() {
     const isi = { jenis: el('item-jenis').value, favorit: el('item-favorit').checked };
     for (const b of BIDANG) isi[b] = el(`item-${b}`).value;
     for (const b of ['judul', 'username', 'url']) isi[b] = isi[b].trim();
+    if (isi.jenis === 'portfolio') Object.assign(isi, { tahun: el('item-tahun').value.trim(), teknologi: el('item-teknologi').value.trim(), robot: el('item-robot').value, gambar: gambarForm });
     return isi;
   }
 
@@ -691,6 +834,10 @@ function mulaiTampilan() {
     }
     el('label-username').textContent = jenis.label.username;
     el('label-password').textContent = jenis.label.password;
+    el('label-catatan').textContent = jenis.label.catatan || 'Catatan';
+    const portfolio = el('item-jenis').value === 'portfolio';
+    el('baris-portfolio').hidden = !portfolio;
+    el('item-tahun').disabled = !portfolio; // tahun yang salah tidak menahan jenis lain
   }
 
   function aturTautan() {
@@ -700,17 +847,25 @@ function mulaiTampilan() {
     else el('tautan-url').removeAttribute('href');
   }
 
-  function bukaForm(item) {
+  /** Robot pertama yang belum berisi, atau robot 1 kalau semua sudah terisi. */
+  const robotKosong = () => [1, 2, 3, 4, 5, 6, 7, 8].find((n) => !milikRobot(n).length) || 1;
+
+  function bukaForm(item, robot = 0) {
     history.pushState({ sub: true }, '');
     el('form-item').reset();
     tampilkan('item');
     dibuka = item;
-    const isi = item ? item.isi : { judul: '', jenis: saring.jenis || 'login', username: '', password: '', url: '', catatan: '', favorit: false };
+    const isi = item ? item.isi : { judul: '', jenis: robot || saring.jenis === 'login' ? 'portfolio' : saring.jenis || 'login', username: '', password: '', url: '', catatan: '', favorit: false };
     el('judul-form').textContent = item ? 'Ubah item' : 'Tambah item';
     el('hapus-item').hidden = !item;
     el('item-jenis').value = isi.jenis;
     el('item-favorit').checked = isi.favorit;
     for (const b of BIDANG) el(`item-${b}`).value = isi[b];
+    el('item-tahun').value = isi.tahun || '';
+    el('item-teknologi').value = isi.teknologi || '';
+    el('item-robot').value = isi.robot || robot || robotKosong();
+    el('info-gambar').textContent = PETUNJUK_GAMBAR;
+    pakaiGambar(isi.gambar || '');
     el('generator').open = false;
     el('gen-pesan').textContent = '';
     aturBidang();
@@ -724,6 +879,7 @@ function mulaiTampilan() {
     dibuka = null;
     tutupDialog(el('dialog-tanya'));
     el('form-item').reset();
+    pakaiGambar('');
     tampilkan('brankas');
     gambarDaftar();
   }
@@ -758,7 +914,7 @@ function mulaiTampilan() {
   el('item-url').addEventListener('input', aturTautan);
 
   pasangForm('form-item', 'Menyimpan…', async () => {
-    const isi = bacaForm();
+    const isi = rapikan(bacaForm());
     if (!isi.judul) throw new Error('Judul belum diisi.');
     const lama = dibuka;
     const paket = await enkripsi(sesi.kunciEnkripsi, isi);
