@@ -1,0 +1,515 @@
+/**
+ * VERONICA - server (Google Apps Script).
+ * Server tidak pernah menerima master password, kunci enkripsi, maupun isi item yang terbaca.
+ * Butuh Config.gs berisi SPREADSHEET_ID dan PEPPER (lihat Config.contoh.gs).
+ */
+
+var SHEET_ = {
+  USERS: ['id', 'username', 'salt', 'iterasi', 'hash_login', 'dibuat', 'login_terakhir', 'aktif'],
+  ITEM: ['id', 'user_id', 'iv', 'data', 'dibuat', 'diubah', 'dihapus'],
+  LOG: ['waktu', 'user_id', 'aksi', 'info']
+};
+
+var ITERASI_MIN_ = 600000;
+var ITERASI_MAKS_ = 5000000;
+var SESI_DETIK_ = 30 * 60;
+var GAGAL_MAKS_ = 5;
+var GAGAL_DETIK_ = 15 * 60;
+var LOG_MAKS_ = 5000;
+var LOG_TAMPIL_ = 50;
+var ITEM_MAKS_ = 2000; // per user
+var DATA_MAKS_ = 45000; // batas satu sel Google Sheets 50.000 karakter
+
+/** Satu-satunya daftar fungsi yang boleh dipanggil dari luar. */
+var API_ = {
+  prelogin: { jalankan: prelogin_, sesi: false },
+  daftar: { jalankan: daftar_, sesi: false },
+  login: { jalankan: login_, sesi: false },
+  logout: { jalankan: logout_, sesi: true },
+  daftarItem: { jalankan: daftarItem_, sesi: true },
+  simpanItem: { jalankan: simpanItem_, sesi: true },
+  hapusItem: { jalankan: hapusItem_, sesi: true },
+  imporItem: { jalankan: imporItem_, sesi: true },
+  gantiMaster: { jalankan: gantiMaster_, sesi: true },
+  catatEkspor: { jalankan: catatEkspor_, sesi: true },
+  daftarLog: { jalankan: daftarLog_, sesi: true }
+};
+
+var memo_ = {};
+
+/* ===== Dijalankan pemilik dari editor Apps Script ===== */
+
+/** Membuat sheet dan header. Aman dijalankan berulang. */
+function setup() {
+  if (typeof PEPPER !== 'string' || PEPPER.length < 32 || PEPPER.indexOf('ISI_') === 0) {
+    throw new Error('PEPPER di Config.gs belum diisi, atau kurang dari 32 karakter.');
+  }
+  // Sidik PEPPER disimpan supaya PEPPER yang tidak sengaja berubah langsung ketahuan.
+  var prop = PropertiesService.getScriptProperties();
+  var sidik = sha256_('sidik-pepper:' + PEPPER);
+  var lama = prop.getProperty('SIDIK_PEPPER');
+  if (lama && lama !== sidik) {
+    throw new Error('PEPPER berbeda dari yang pertama dipakai. Kembalikan PEPPER lama, kalau tidak semua user gagal login.');
+  }
+
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  Object.keys(SHEET_).forEach(function (nama) {
+    var kolom = SHEET_[nama];
+    var sh = ss.getSheetByName(nama) || ss.insertSheet(nama);
+    if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, sh.getMaxRows(), kolom.length).setNumberFormat('@');
+      sh.getRange(1, 1, 1, kolom.length).setValues([kolom]);
+      sh.setFrozenRows(1);
+      return;
+    }
+    var ada = sh.getRange(1, 1, 1, kolom.length).getValues()[0];
+    if (ada.join('|') !== kolom.join('|')) {
+      throw new Error('Header sheet ' + nama + ' tidak sesuai. Periksa dulu, tidak ada yang diubah di sheet ini.');
+    }
+  });
+
+  if (!lama) prop.setProperty('SIDIK_PEPPER', sidik);
+  if (prop.getProperty('DAFTAR_DIBUKA') === null) prop.setProperty('DAFTAR_DIBUKA', 'tidak');
+  console.log('Setup selesai. Pendaftaran dibuka: ' + prop.getProperty('DAFTAR_DIBUKA'));
+}
+
+/** Disimpan di Script Properties, jadi langsung berlaku tanpa deploy ulang. */
+function bukaPendaftaran() {
+  PropertiesService.getScriptProperties().setProperty('DAFTAR_DIBUKA', 'ya');
+  console.log('Pendaftaran DIBUKA. Jalankan tutupPendaftaran() setelah selesai.');
+}
+
+function tutupPendaftaran() {
+  PropertiesService.getScriptProperties().setProperty('DAFTAR_DIBUKA', 'tidak');
+  console.log('Pendaftaran DITUTUP.');
+}
+
+/* ===== Pintu masuk web ===== */
+
+function doGet() {
+  return json_({ ok: true, data: 'VERONICA aktif' });
+}
+
+function doPost(e) {
+  memo_ = {};
+  try {
+    var req;
+    try {
+      req = JSON.parse(e.postData.contents);
+    } catch (x) {
+      throw galat_('Permintaan tidak valid.');
+    }
+    if (!req || typeof req.fn !== 'string' || !Array.isArray(req.args) ||
+        !Object.prototype.hasOwnProperty.call(API_, req.fn)) {
+      throw galat_('Permintaan tidak valid.');
+    }
+    var api = API_[req.fn];
+    var sesi = api.sesi ? sesi_(req.token) : null;
+    return json_({ ok: true, data: api.jalankan(req.args, sesi) });
+  } catch (err) {
+    if (err && err.publik) {
+      var balasan = { ok: false, error: err.message };
+      if (err.kode) balasan.kode = err.kode;
+      return json_(balasan);
+    }
+    // Isi permintaan sengaja tidak dicatat.
+    console.error(err && err.stack ? err.stack : String(err));
+    return json_({ ok: false, error: 'Terjadi kesalahan di server. Coba lagi.' });
+  }
+}
+
+/* ===== API ===== */
+
+/** args: [username] */
+function prelogin_(args) {
+  var username = username_(args[0]);
+  var user = cariUser_('username', username);
+  if (user) return { salt: user.salt, iterasi: Number(user.iterasi) };
+  // Salt palsu yang selalu sama per username, supaya username terdaftar tidak bisa ditebak.
+  var palsu = Utilities.computeHmacSha256Signature('salt-palsu:' + username, PEPPER, Utilities.Charset.UTF_8);
+  return { salt: Utilities.base64Encode(palsu.slice(0, 16)), iterasi: ITERASI_MIN_ };
+}
+
+/** args: [username, salt, iterasi, kunciLogin] */
+function daftar_(args) {
+  if (PropertiesService.getScriptProperties().getProperty('DAFTAR_DIBUKA') !== 'ya') {
+    throw galat_('Pendaftaran sedang ditutup. Hubungi admin.');
+  }
+  var username = username_(args[0]);
+  var salt = args[1];
+  var iterasi = args[2];
+  saltDanIterasi_(salt, iterasi);
+  var hash = hashLogin_(args[3]);
+
+  return denganLock_(function () {
+    if (cariUser_('username', username)) throw galat_('Username sudah dipakai.');
+    var id = Utilities.getUuid();
+    tambah_('USERS', {
+      id: id, username: username, salt: salt, iterasi: iterasi, hash_login: hash,
+      dibuat: waktu_(), login_terakhir: '', aktif: '1'
+    });
+    log_(id, 'daftar', '');
+    return true;
+  });
+}
+
+/** args: [username, kunciLogin] */
+function login_(args) {
+  var username = username_(args[0]);
+  var hash = hashLogin_(args[1]);
+
+  return denganLock_(function () {
+    var user = cariUser_('username', username);
+    periksaBukti_(username, user, hash, 'Username atau master password salah.');
+    if (user.aktif !== '1') throw galat_('Akun dinonaktifkan. Hubungi admin.');
+
+    var token = buatSesi_(user.id, user.hash_login);
+    ubah_('USERS', user, { login_terakhir: waktu_() });
+    log_(user.id, 'login', '');
+    return { token: token };
+  });
+}
+
+/** Membandingkan bukti login dan membatasi percobaan gagal. Panggil di dalam lock. */
+function periksaBukti_(username, user, hash, pesanSalah) {
+  var cache = CacheService.getScriptCache();
+  var kunciGagal = 'gagal:' + username;
+  var gagal = JSON.parse(cache.get(kunciGagal) || 'null');
+  var sisa = gagal ? Math.ceil((gagal.sampai - Date.now()) / 1000) : 0;
+  if (sisa <= 0) gagal = null;
+  if (gagal && gagal.n >= GAGAL_MAKS_) {
+    throw galat_('Terlalu banyak percobaan gagal. Coba lagi dalam ' + Math.ceil(sisa / 60) + ' menit.');
+  }
+  var cocok = samaPersis_(hash, user ? user.hash_login : sha256_('tidak-ada'));
+  if (user && cocok) {
+    cache.remove(kunciGagal);
+    return;
+  }
+  if (!gagal) {
+    gagal = { n: 0, sampai: Date.now() + GAGAL_DETIK_ * 1000 };
+    sisa = GAGAL_DETIK_;
+  }
+  gagal.n++;
+  cache.put(kunciGagal, JSON.stringify(gagal), sisa);
+  // Username tak dikenal tidak dicatat: orang kadang salah mengetik password di kolom username.
+  log_(user ? user.id : '', 'gagal', user ? 'master password salah' : 'username tidak terdaftar');
+  throw galat_(pesanSalah);
+}
+
+function logout_(args, sesi) {
+  CacheService.getScriptCache().remove(sesi.kunci);
+  return true;
+}
+
+/** Semua item milik user, masih terenkripsi. */
+function daftarItem_(args, sesi) {
+  return itemMilik_(sesi.user.id).map(function (i) {
+    return { id: i.id, iv: i.iv, data: i.data, dibuat: i.dibuat, diubah: i.diubah };
+  });
+}
+
+/** args: [{id?, iv, data}]. Tanpa id berarti item baru. */
+function simpanItem_(args, sesi) {
+  var masuk = paket_(args[0]);
+
+  return denganLock_(function () {
+    var kini = waktu_();
+    var userId = sesi.user.id;
+    if (masuk.id) {
+      var lama = cariItem_(userId, masuk.id);
+      ubah_('ITEM', lama, { iv: masuk.iv, data: masuk.data, diubah: kini });
+      log_(userId, 'ubah', lama.id);
+      return { id: lama.id, dibuat: lama.dibuat, diubah: kini };
+    }
+    if (itemMilik_(userId).length >= ITEM_MAKS_) throw galat_('Brankas penuh, maksimal ' + ITEM_MAKS_ + ' item.');
+    var id = Utilities.getUuid();
+    tambah_('ITEM', { id: id, user_id: userId, iv: masuk.iv, data: masuk.data, dibuat: kini, diubah: kini, dihapus: '' });
+    log_(userId, 'tambah', id);
+    return { id: id, dibuat: kini, diubah: kini };
+  }, sesi);
+}
+
+/** args: [[{iv, data}, ...]]. Menambah banyak item sekaligus dari cadangan. */
+function imporItem_(args, sesi) {
+  var daftar = args[0];
+  if (!Array.isArray(daftar) || !daftar.length || daftar.length > ITEM_MAKS_) throw galat_('Data item tidak valid.');
+  daftar.forEach(paket_);
+
+  return denganLock_(function () {
+    var userId = sesi.user.id;
+    if (itemMilik_(userId).length + daftar.length > ITEM_MAKS_) {
+      throw galat_('Brankas penuh, maksimal ' + ITEM_MAKS_ + ' item.');
+    }
+    var kini = waktu_();
+    tambahBanyak_('ITEM', daftar.map(function (d) {
+      return { id: Utilities.getUuid(), user_id: userId, iv: d.iv, data: d.data, dibuat: kini, diubah: kini, dihapus: '' };
+    }));
+    log_(userId, 'impor', daftar.length + ' item');
+    return { jumlah: daftar.length };
+  }, sesi);
+}
+
+/**
+ * args: [saltBaru, iterasi, kunciLoginLama, kunciLoginBaru, [{id, ivLama, iv, data}, ...]]
+ * Semua item harus ikut dienkripsi ulang. ivLama membuktikan browser memakai versi item yang terakhir.
+ */
+function gantiMaster_(args, sesi) {
+  var salt = args[0];
+  var iterasi = args[1];
+  saltDanIterasi_(salt, iterasi);
+  var hashLama = hashLogin_(args[2]);
+  var hashBaru = hashLogin_(args[3]);
+  var baru = args[4];
+  if (!Array.isArray(baru)) throw galat_('Data item tidak valid.');
+  var perId = {};
+  baru.forEach(function (b) { perId['i' + paket_(b).id] = b; });
+
+  return denganLock_(function () {
+    var user = cariUser_('id', sesi.user.id);
+    periksaBukti_(user.username, user, hashLama, 'Master password saat ini salah.');
+
+    var milik = itemMilik_(user.id);
+    var lengkap = milik.length === baru.length && milik.every(function (i) {
+      return perId['i' + i.id] && perId['i' + i.id].ivLama === i.iv;
+    });
+    if (!lengkap) throw galat_('Isi brankas baru saja berubah di perangkat lain. Coba lagi.');
+
+    // Seluruh item ditulis dalam satu perintah. Kalau ada yang gagal, isi lama dikembalikan.
+    var kolom = SHEET_.ITEM;
+    var rentang = null;
+    var lama = [];
+    if (milik.length) {
+      var awal = milik[0].baris_;
+      var akhir = milik[milik.length - 1].baris_;
+      var baris = baca_('ITEM').slice(awal - 2, akhir - 1);
+      var keNilai = function (i) { return kolom.map(function (k) { return i[k]; }); };
+      lama = baris.map(keNilai);
+      rentang = sheet_('ITEM').getRange(awal, 1, baris.length, kolom.length).setNumberFormat('@');
+      var hasil = baris.map(function (i) {
+        var b = i.user_id === user.id && !i.dihapus ? perId['i' + i.id] : null;
+        return b ? [i.id, i.user_id, b.iv, b.data, i.dibuat, i.diubah, ''] : keNilai(i);
+      });
+    }
+    try {
+      if (rentang) rentang.setValues(hasil);
+      ubah_('USERS', user, { salt: salt, iterasi: iterasi, hash_login: hashBaru });
+      SpreadsheetApp.flush();
+    } catch (err) {
+      if (rentang) rentang.setValues(lama);
+      ubah_('USERS', user, {});
+      throw err;
+    } finally {
+      memo_ = { ss: memo_.ss };
+    }
+    log_(user.id, 'ganti', milik.length + ' item');
+    // Hash berubah, jadi semua sesi lama otomatis tidak berlaku.
+    return { token: buatSesi_(user.id, hashBaru) };
+  }, sesi);
+}
+
+/** Ekspor terjadi di browser. Server hanya mencatat bahwa itu dilakukan. */
+function catatEkspor_(args, sesi) {
+  return denganLock_(function () {
+    log_(sesi.user.id, 'ekspor', '');
+    return true;
+  }, sesi);
+}
+
+/** Aktivitas terbaru milik user sendiri. */
+function daftarLog_(args, sesi) {
+  return baca_('LOG')
+    .filter(function (l) { return l.user_id === sesi.user.id; })
+    .slice(-LOG_TAMPIL_)
+    .reverse()
+    .map(function (l) { return { waktu: l.waktu, aksi: l.aksi, info: l.info }; });
+}
+
+/** args: [id]. Barisnya tetap ada, hanya ditandai terhapus. */
+function hapusItem_(args, sesi) {
+  return denganLock_(function () {
+    var item = cariItem_(sesi.user.id, args[0]);
+    ubah_('ITEM', item, { dihapus: waktu_() });
+    log_(sesi.user.id, 'hapus', item.id);
+    return true;
+  }, sesi);
+}
+
+function itemMilik_(userId) {
+  return baca_('ITEM').filter(function (i) { return i.user_id === userId && !i.dihapus; });
+}
+
+/** Item milik user lain diperlakukan sama dengan item yang tidak ada. */
+function cariItem_(userId, id) {
+  var item = itemMilik_(userId).filter(function (i) { return i.id === id; })[0];
+  if (!item) throw galat_('Item tidak ditemukan. Mungkin sudah dihapus di perangkat lain.');
+  return item;
+}
+
+/* ===== Sesi dan validasi ===== */
+
+/** Memastikan token masih berlaku dan akunnya masih aktif. */
+function sesi_(token) {
+  var kunci = typeof token === 'string' && /^[0-9a-f]{64}$/.test(token) ? kunciSesi_(token) : null;
+  var isi = kunci && CacheService.getScriptCache().get(kunci);
+  var bagian = isi ? isi.split('|') : [];
+  var user = isi ? cariUser_('id', bagian[0]) : null;
+  if (!user || user.aktif !== '1' || user.hash_login !== bagian[1]) throw sesiHabis_();
+  return { kunci: kunci, user: user };
+}
+
+function sesiHabis_() {
+  return galat_('Sesi berakhir. Silakan masuk lagi.', 'SESI');
+}
+
+/** Sesi terikat ke hash login, jadi mati sendiri saat master password diganti. */
+function buatSesi_(userId, hashLogin) {
+  var token = sha256_(Utilities.getUuid() + Utilities.getUuid());
+  CacheService.getScriptCache().put(kunciSesi_(token), userId + '|' + hashLogin, SESI_DETIK_);
+  return token;
+}
+
+function kunciSesi_(token) {
+  return 'sesi:' + sha256_(token);
+}
+
+function username_(nilai) {
+  var u = typeof nilai === 'string' ? nilai.trim().toLowerCase() : '';
+  if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(u)) {
+    throw galat_('Username harus 3-32 karakter: huruf, angka, titik, strip, atau garis bawah.');
+  }
+  return u;
+}
+
+function saltDanIterasi_(salt, iterasi) {
+  if (typeof salt !== 'string' || !/^[A-Za-z0-9+\/]{22}==$/.test(salt)) throw galat_('Salt tidak valid.');
+  if (typeof iterasi !== 'number' || Math.floor(iterasi) !== iterasi ||
+      iterasi < ITERASI_MIN_ || iterasi > ITERASI_MAKS_) {
+    throw galat_('Jumlah iterasi tidak valid.');
+  }
+}
+
+/** Memastikan paket {iv, data} hasil enkripsi browser bentuknya benar. */
+function paket_(masuk) {
+  if (!masuk || typeof masuk.iv !== 'string' || !/^[A-Za-z0-9+\/]{16}$/.test(masuk.iv) ||
+      typeof masuk.data !== 'string' || !/^[A-Za-z0-9+\/]{24,}={0,2}$/.test(masuk.data) ||
+      masuk.data.length % 4 !== 0) {
+    throw galat_('Data item tidak valid.');
+  }
+  if (masuk.data.length > DATA_MAKS_) throw galat_('Item terlalu besar. Persingkat catatannya.');
+  return masuk;
+}
+
+function hashLogin_(kunciLogin) {
+  if (typeof kunciLogin !== 'string' || !/^[A-Za-z0-9+\/]{43}=$/.test(kunciLogin)) {
+    throw galat_('Kunci login tidak valid.');
+  }
+  return sha256_(kunciLogin + PEPPER);
+}
+
+function sha256_(teks) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, teks, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); })
+    .join('');
+}
+
+/** Pembandingan yang lamanya tidak bergantung pada posisi karakter yang berbeda. */
+function samaPersis_(a, b) {
+  if (a.length !== b.length) return false;
+  var beda = 0;
+  for (var i = 0; i < a.length; i++) beda |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return beda === 0;
+}
+
+/* ===== Akses sheet ===== */
+
+function sheet_(nama) {
+  if (!memo_.ss) memo_.ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sh = memo_.ss.getSheetByName(nama);
+  if (!sh) throw new Error('Sheet ' + nama + ' belum ada. Jalankan setup().');
+  return sh;
+}
+
+/** Membaca satu sheet penuh, sekali per eksekusi. */
+function baca_(nama) {
+  var kunci = 'data:' + nama;
+  if (!memo_[kunci]) {
+    var kolom = SHEET_[nama];
+    memo_[kunci] = sheet_(nama).getDataRange().getValues().slice(1).map(function (nilai, i) {
+      var o = { baris_: i + 2 };
+      kolom.forEach(function (k, j) { o[k] = String(nilai[j]); });
+      return o;
+    });
+  }
+  return memo_[kunci];
+}
+
+function cariUser_(kolom, nilai) {
+  return baca_('USERS').filter(function (u) { return u[kolom] === nilai; })[0] || null;
+}
+
+function tambah_(nama, obj) {
+  tambahBanyak_(nama, [obj]);
+}
+
+function tambahBanyak_(nama, daftar) {
+  var sh = sheet_(nama);
+  var kolom = SHEET_[nama];
+  var awal = sh.getLastRow() + 1;
+  var kurang = awal + daftar.length - 1 - sh.getMaxRows();
+  if (kurang > 0) sh.insertRowsAfter(sh.getMaxRows(), kurang + 200);
+  // Format teks dipasang dulu, supaya base64 yang diawali "+" tidak dianggap rumus.
+  sh.getRange(awal, 1, daftar.length, kolom.length)
+    .setNumberFormat('@')
+    .setValues(daftar.map(function (obj) { return kolom.map(function (k) { return String(obj[k]); }); }));
+  delete memo_['data:' + nama];
+}
+
+/** Menulis ulang satu baris hasil baca_ dengan perubahan. Panggil di dalam lock. */
+function ubah_(nama, lama, perubahan) {
+  var kolom = SHEET_[nama];
+  sheet_(nama).getRange(lama.baris_, 1, 1, kolom.length)
+    .setNumberFormat('@')
+    .setValues([kolom.map(function (k) { return String(k in perubahan ? perubahan[k] : lama[k]); })]);
+  delete memo_['data:' + nama];
+}
+
+function log_(userId, aksi, info) {
+  tambah_('LOG', { waktu: waktu_(), user_id: userId, aksi: aksi, info: info });
+  // Catatan terlama dibuang, supaya percobaan login massal tidak memenuhi spreadsheet.
+  var sh = sheet_('LOG');
+  if (sh.getLastRow() > LOG_MAKS_ + 1) sh.deleteRows(2, 500);
+}
+
+/** Kalau sesi diberikan, dipastikan lagi master password belum diganti selagi menunggu lock. */
+function denganLock_(kerja, sesi) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw galat_('Server sedang sibuk. Coba lagi.');
+  try {
+    memo_ = { ss: memo_.ss }; // data dibaca ulang setelah lock didapat
+    if (sesi) {
+      var user = cariUser_('id', sesi.user.id);
+      if (!user || user.aktif !== '1' || user.hash_login !== sesi.user.hash_login) throw sesiHabis_();
+    }
+    return kerja();
+  } finally {
+    SpreadsheetApp.flush();
+    lock.releaseLock();
+  }
+}
+
+/* ===== Lain-lain ===== */
+
+function waktu_() {
+  return Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
+}
+
+function galat_(pesan, kode) {
+  var e = new Error(pesan);
+  e.kode = kode;
+  e.publik = true;
+  return e;
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}

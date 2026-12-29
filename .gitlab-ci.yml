@@ -1,0 +1,26 @@
+# Setiap push ke main: jalankan tes, lalu publikasikan isi folder web/ ke GitLab Pages.
+image: node:22
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+stages: [periksa, publikasi]
+
+periksa:
+  stage: periksa
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - node --test "tests/*.test.js"
+    - node tests/siap-rilis.js
+
+# Nama "pages" dan folder "public" ditentukan oleh GitLab
+pages:
+  stage: publikasi
+  variables:
+    GIT_DEPTH: 1
+  script:
+    - cp -r web public
+  artifacts:
+    paths: [public]
+    expire_in: 1 week
