@@ -1,11 +1,11 @@
 # Panduan memasang VERONICA
 
-Ada dua bagian: server di Google (langkah A), lalu tampilan di GitLab Pages (langkah B).
+Ada dua bagian: server di Google (langkah A), lalu tampilan di GitHub Pages (langkah B).
 
 ## Sebelum mulai
 
-- Aktifkan **verifikasi 2 langkah** di akun Google dan GitLab yang dipakai. Siapa pun yang bisa mengubah `app.js` di GitLab bisa mencuri master password saat diketik, sekuat apa pun enkripsinya.
-- Repo GitLab-nya publik, jadi isinya bisa dibaca orang. `PRD.md` sengaja tidak diunggah (lihat `.gitignore`). Tidak ada password di dalamnya.
+- Aktifkan **verifikasi 2 langkah** di akun Google dan GitHub yang dipakai. Siapa pun yang bisa mengubah `app.js` di GitHub bisa mencuri master password saat diketik, sekuat apa pun enkripsinya.
+- Repo GitHub-nya publik, jadi isinya bisa dibaca orang. `PRD.md` sengaja tidak diunggah (lihat `.gitignore`). Tidak ada password di dalamnya.
 - Jangan simpan `Config.gs` asli di folder ini. Isinya cukup di Apps Script.
 
 ## A. Server di Google
@@ -46,26 +46,25 @@ Ada dua bagian: server di Google (langkah A), lalu tampilan di GitLab Pages (lan
 
     Keempat baris pertama harus `OK`, dan yang kedua `Siap dipublikasikan.`
 
-## B. Tampilan di GitLab Pages
+## B. Tampilan di GitHub Pages
 
-1. Di GitLab, buat project kosong bernama `veronica`. Pilih **Public**, dan jangan centang README.
-2. Di folder `veronica`, jalankan (`EMAIL` lihat catatan di bawah):
+Repo: https://github.com/datalama404-glitch/veronica (publik). Alamat web: https://datalama404-glitch.github.io/veronica/
+
+1. Di repo itu, **Settings → Pages → Source** diisi **GitHub Actions** (cukup sekali).
+2. Unggah perubahan dari folder `veronica`:
 
    ```
-   git init -b main
-   git config user.name "datalama404"
-   git config user.email "EMAIL"
    git add .
    git status
-   git commit -m "VERONICA versi pertama"
-   git remote add origin git@gitlab.com:datalama404/veronica.git
-   git push -u origin main
+   git commit -m "Tulis perubahannya di sini"
+   git push github main
    ```
 
-   - Alamat email di commit bisa dilihat publik. Pakai alamat `...@users.noreply.gitlab.com` dari **Edit profile → Commit email** di GitLab.
    - Di hasil `git status`, pastikan `gas/Config.gs` tidak ada.
-3. Buka **Build → Pipelines** dan tunggu tanda centang hijau. Tes dijalankan dulu, dan publikasi dibatalkan kalau ada yang gagal. GitLab bisa meminta verifikasi identitas akun sebelum pipeline pertama boleh berjalan.
-4. Alamat webnya tertulis di **Deploy → Pages**. Kalau **Use unique domain** dimatikan di sana, alamatnya menjadi `https://datalama404.gitlab.io/veronica/`.
+   - Alamat email di commit bisa dilihat publik, jadi repo ini memakai alamat samaran `...@users.noreply.github.com`.
+3. Buka tab **Actions** dan tunggu tanda centang hijau. Tes dijalankan dulu, dan publikasi dibatalkan kalau ada yang gagal.
+
+Repo GitLab (`git push origin main`) hanya cadangan kode. `.gitlab-ci.yml` baru bisa menerbitkan web kalau verifikasi akun GitLab sudah selesai.
 
 ## C. Membuat akun
 
