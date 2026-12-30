@@ -9,7 +9,9 @@ var SHEET_ = {
   ITEM: ['id', 'user_id', 'iv', 'data', 'dibuat', 'diubah', 'dihapus'],
   LOG: ['waktu', 'user_id', 'aksi', 'info'],
   // Shoutbox. status: tunggu atau tampil. hp dan email hanya untuk admin, tidak pernah dikirim ke pengunjung lain.
-  PESAN: ['id', 'waktu', 'nama', 'pesan', 'status', 'hp', 'email']
+  PESAN: ['id', 'waktu', 'nama', 'pesan', 'status', 'hp', 'email'],
+  // Isi menu depan untuk umum, jadi tidak terenkripsi. Urutan baris adalah urutan tampilnya.
+  KONTEN: ['id', 'menu', 'bentuk', 'judul', 'isi', 'tautan', 'peran', 'tahun', 'teknologi', 'robot', 'gambar', 'diubah']
 };
 
 var ITERASI_MIN_ = 600000;
@@ -30,6 +32,12 @@ var PESAN_MAKS_ = 15; // pesan per 10 menit
 var PESAN_TUNGGU_ = 200; // antrean yang belum ditinjau
 var PESAN_SIMPAN_ = 2000;
 var PESAN_TAMPIL_ = 30;
+var KONTEN_MAKS_ = 40; // per menu
+var KARTU_ = ['kapsul', 'pembuka', 'teks', 'langkah', 'poin', 'data', 'label', 'tautan'];
+var MENU_ = {
+  about: KARTU_, profile: KARTU_, contact: KARTU_, shoutbox: KARTU_,
+  portfolio: ['karya', 'kapsul'], multiverse: ['kapsul', 'ajakan']
+};
 var DATA_MAKS_ = 45000; // batas satu sel Google Sheets 50.000 karakter
 
 /** Satu-satunya daftar fungsi yang boleh dipanggil dari luar. */
@@ -49,7 +57,11 @@ var API_ = {
   kirimPesan: { jalankan: kirimPesan_, sesi: false },
   daftarPesan: { jalankan: daftarPesan_, sesi: false },
   pesanAdmin: { jalankan: pesanAdmin_, sesi: true, admin: true },
-  aturPesan: { jalankan: aturPesan_, sesi: true, admin: true }
+  aturPesan: { jalankan: aturPesan_, sesi: true, admin: true },
+  daftarKonten: { jalankan: daftarKonten_, sesi: false },
+  daftarKarya: { jalankan: daftarKarya_, sesi: false },
+  kontenAdmin: { jalankan: kontenAdmin_, sesi: true, admin: true },
+  aturKonten: { jalankan: aturKonten_, sesi: true, admin: true }
 };
 
 var memo_ = {};
@@ -58,6 +70,7 @@ var memo_ = {};
 
 /** Membuat sheet dan header. Aman dijalankan berulang. */
 function setup() {
+  memo_ = {};
   if (typeof PEPPER !== 'string' || PEPPER.length < 32 || PEPPER.indexOf('ISI_') === 0) {
     throw new Error('PEPPER di Config.gs belum diisi, atau kurang dari 32 karakter.');
   }
@@ -94,6 +107,7 @@ function setup() {
 
   if (!lama) prop.setProperty('SIDIK_PEPPER', sidik);
   if (prop.getProperty('DAFTAR_DIBUKA') === null) prop.setProperty('DAFTAR_DIBUKA', 'tidak');
+  if (!prop.getProperty('ADMIN') && baca_('USERS').length) tetapkanAdmin();
   console.log('Setup selesai. Pendaftaran dibuka: ' + prop.getProperty('DAFTAR_DIBUKA'));
 }
 
@@ -537,6 +551,145 @@ function email_(nilai) {
 function inti_(teks) {
   var t = teks.normalize('NFKC').toLowerCase();
   return t.replace(/[^\p{L}\p{N}]/gu, '') || t;
+}
+
+/* ===== Konten situs: isi menu depan yang diatur admin ===== */
+
+function kontenMenu_(menu) {
+  return baca_('KONTEN').filter(function (k) { return k.id && k.menu === menu; });
+}
+
+/** Hanya bidang yang berisi, tanpa tanggal dan nama menu. */
+function blok_(k, denganId) {
+  var o = denganId ? { id: k.id, bentuk: k.bentuk } : { bentuk: k.bentuk };
+  ['judul', 'isi', 'tautan', 'peran', 'tahun', 'teknologi', 'robot', 'gambar'].forEach(function (b) { if (k[b]) o[b] = k[b]; });
+  return o;
+}
+
+/** Untuk pengunjung: isi semua menu yang sudah diatur, tanpa portfolio karena gambarnya besar. */
+function daftarKonten_() {
+  var cache = CacheService.getScriptCache();
+  var simpanan = cache.get('konten');
+  if (simpanan) return JSON.parse(simpanan);
+  var hasil = {};
+  baca_('KONTEN').forEach(function (k) {
+    if (k.id && k.bentuk !== 'karya') (hasil[k.menu] = hasil[k.menu] || []).push(blok_(k));
+  });
+  var teks = JSON.stringify(hasil);
+  if (teks.length < 90000) cache.put('konten', teks, 300);
+  return hasil;
+}
+
+/** Untuk pengunjung: portfolio. null berarti belum pernah diatur. */
+function daftarKarya_() {
+  var isi = kontenMenu_('portfolio');
+  return isi.length ? isi.filter(function (k) { return k.bentuk === 'karya'; }).map(function (k) { return blok_(k); }) : null;
+}
+
+/** Penanda isi terakhir, supaya dua perangkat tidak saling menimpa. */
+function versiKonten_(isi) {
+  return isi.length ? sha256_(isi.map(function (k) { return k.id; }).join('|')) : 'bawaan';
+}
+
+/** Khusus admin. args: [menu] */
+function kontenAdmin_(args) {
+  var isi = kontenMenu_(menu_(args[0]));
+  return { versi: versiKonten_(isi), daftar: isi.map(function (k) { return blok_(k, true); }) };
+}
+
+/**
+ * Khusus admin. args: [menu, daftar, versi]. Mengganti seluruh isi satu menu sesuai urutan daftar.
+ * Isi yang tidak berubah cukup dikirim sebagai {id}. Daftar kosong mengembalikan menu ke isi bawaan.
+ */
+function aturKonten_(args, sesi) {
+  var menu = menu_(args[0]);
+  var daftar = args[1];
+  if (!Array.isArray(daftar) || daftar.length > KONTEN_MAKS_) throw galat_('Isi menu maksimal ' + KONTEN_MAKS_ + ' bagian.');
+  var kini = waktu_();
+  var siap = daftar.map(function (d) {
+    if (d && typeof d === 'object' && typeof d.id === 'string') return { lama: d.id };
+    var b = periksaBlok_(menu, d);
+    b.id = Utilities.getUuid(); b.menu = menu; b.diubah = kini;
+    return b;
+  });
+  return denganLock_(function () {
+    if (!admin_(sesi.user.id)) throw galat_('Anda tidak punya akses ke bagian ini.');
+    var lama = kontenMenu_(menu);
+    var berubah = galat_('Isi menu ini baru saja diubah di perangkat lain. Muat ulang, lalu coba lagi.', 'KONFLIK');
+    if (args[2] !== versiKonten_(lama)) throw berubah;
+    var perId = {};
+    lama.forEach(function (k) { perId['i' + k.id] = k; });
+    var tunggal = {};
+    var baru = siap.map(function (b) {
+      var k = b.lama === undefined ? b : perId['i' + b.lama];
+      if (!k) throw berubah;
+      if (b.lama !== undefined) delete perId['i' + b.lama]; // id yang sama tidak boleh dipakai dua kali
+      if (['kapsul', 'pembuka', 'ajakan'].indexOf(k.bentuk) >= 0) {
+        if (tunggal[k.bentuk]) throw galat_('Bagian ini hanya boleh ada satu di tiap menu.');
+        tunggal[k.bentuk] = true;
+      }
+      return k;
+    });
+    tulisKonten_(baca_('KONTEN').filter(function (k) { return k.id && k.menu !== menu; }).concat(baru));
+    CacheService.getScriptCache().remove('konten');
+    log_(sesi.user.id, 'konten', menu);
+    return { versi: versiKonten_(baru), id: baru.map(function (k) { return k.id; }) };
+  }, sesi);
+}
+
+/** Menulis ulang seluruh sheet KONTEN dalam satu perintah. Sisa baris lama ikut dikosongkan. */
+function tulisKonten_(semua) {
+  var sh = sheet_('KONTEN');
+  var kolom = SHEET_.KONTEN;
+  var tinggi = Math.max(semua.length, sh.getLastRow() - 1);
+  if (tinggi > 0) {
+    var kurang = tinggi + 1 - sh.getMaxRows();
+    if (kurang > 0) sh.insertRowsAfter(sh.getMaxRows(), kurang + 50);
+    var nilai = [];
+    for (var i = 0; i < tinggi; i++) {
+      nilai.push(kolom.map(function (b) { return semua[i] && semua[i][b] !== undefined ? String(semua[i][b]) : ''; }));
+    }
+    sh.getRange(2, 1, tinggi, kolom.length).setNumberFormat('@').setValues(nilai);
+  }
+  delete memo_['data:KONTEN'];
+}
+
+function menu_(nilai) {
+  if (typeof nilai !== 'string' || !Object.prototype.hasOwnProperty.call(MENU_, nilai)) throw galat_('Menu tidak dikenal.');
+  return nilai;
+}
+
+function teksKonten_(nilai, nama, maks, baris) {
+  if (nilai === undefined || nilai === null) return '';
+  if (typeof nilai !== 'string') throw galat_(nama + ' tidak valid.');
+  var t = nilai.normalize('NFC').replace(/\r\n?/g, '\n').replace(/(?![\n\u200d])\p{C}/gu, '');
+  t = (baris ? t.replace(/\n{3,}/g, '\n\n') : t.replace(/\s+/g, ' ')).trim();
+  if (t.length > maks) throw galat_(nama + ' maksimal ' + maks + ' karakter.');
+  return t;
+}
+
+function periksaBlok_(menu, d) {
+  if (!d || typeof d !== 'object' || MENU_[menu].indexOf(d.bentuk) < 0) throw galat_('Bentuk isi tidak dikenal.');
+  var b = {
+    bentuk: d.bentuk, judul: teksKonten_(d.judul, 'Judul', 150),
+    isi: teksKonten_(d.isi, 'Isi', d.bentuk === 'kapsul' ? 40 : d.bentuk === 'ajakan' ? 160 : 3000, d.bentuk !== 'kapsul' && d.bentuk !== 'ajakan'),
+    tautan: teksKonten_(d.tautan, 'Tautan', 500)
+  };
+  if (b.tautan && !/^https?:\/\/[^\s\/@]+\.[^\s@\/]+(\/\S*)?$/i.test(b.tautan)) throw galat_('Tautan harus diawali https:// dan lengkap.');
+  if (d.bentuk === 'karya') {
+    b.peran = teksKonten_(d.peran, 'Peran', 200);
+    b.tahun = teksKonten_(d.tahun, 'Tahun', 4);
+    b.teknologi = teksKonten_(d.teknologi, 'Teknologi', 300);
+    b.robot = teksKonten_(d.robot, 'Robot', 1) || '1';
+    b.gambar = teksKonten_(d.gambar, 'Gambar', DATA_MAKS_);
+    if (b.tahun && !/^(19|20)\d\d$/.test(b.tahun)) throw galat_('Tahun harus empat angka, misalnya 2026.');
+    if (!/^[1-8]$/.test(b.robot)) throw galat_('Pilih robot 1 sampai 8.');
+    if (b.gambar && !/^[A-Za-z0-9+\/]+={0,2}$/.test(b.gambar)) throw galat_('Gambar tidak valid.');
+  }
+  if (d.bentuk === 'tautan' && !b.tautan) throw galat_('Tautannya belum diisi.');
+  if (['pembuka', 'langkah', 'data', 'label', 'karya'].indexOf(d.bentuk) >= 0 && !b.judul) throw galat_('Judul belum diisi.');
+  if (!b.judul && !b.isi && !b.tautan) throw galat_('Isinya masih kosong.');
+  return b;
 }
 
 /* ===== Anti-penyalahgunaan ===== */

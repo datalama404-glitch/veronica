@@ -38,7 +38,7 @@ if (require.main === module) {
   try {
     berkasGit = execFileSync('git', ['ls-files'], { cwd: AKAR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n');
   } catch { /* belum menjadi repo git */ }
-  const salah = periksa({ html: baca('web/index.html'), js: baca('web/app.js') + baca('web/muat.js') + baca('web/cahaya.js') + baca('web/robot.js') + baca('web/kapal3d.js') + baca('web/galeri.js') + baca('web/beranda.js') + baca('web/portfolio-publik.js') + baca('web/sistem.js') + baca('web/suara.js'), css: baca('web/style.css'), berkasGit });
+  const salah = periksa({ html: baca('web/index.html'), js: baca('web/app.js') + baca('web/muat.js') + baca('web/cahaya.js') + baca('web/robot.js') + baca('web/kapal3d.js') + baca('web/galeri.js') + baca('web/beranda.js') + baca('web/konten.js') + baca('web/sistem.js') + baca('web/suara.js'), css: baca('web/style.css'), berkasGit });
   for (const s of salah) console.error(`BELUM SIAP: ${s}`);
   if (!salah.length) console.log('Siap dipublikasikan.');
   process.exitCode = salah.length ? 1 : 0;

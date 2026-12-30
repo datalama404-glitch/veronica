@@ -193,13 +193,6 @@ function saringItem(daftar, { cari = '', jenis = '', favorit = false }) {
     .sort((a, b) => Number(b.isi.favorit) - Number(a.isi.favorit) || a.isi.judul.localeCompare(b.isi.judul, 'id'));
 }
 
-/** Isi berkas portfolio-publik.js. Hanya item Portfolio dan hanya bidang yang memang untuk dilihat orang. */
-function berkasPublik(daftarIsi) {
-  const isi = daftarIsi.filter((i) => i.jenis === 'portfolio').map((i) => Object.fromEntries(
-    ['judul', 'username', 'url', 'catatan', ...TAMBAHAN].filter((b) => i[b]).map((b) => [b, i[b]])));
-  return `/* Portfolio yang boleh dilihat pengunjung tanpa masuk. Dibuat dari Pengaturan, "Unduh portfolio publik". */\n'use strict';\nconst PORTFOLIO_PUBLIK = ${JSON.stringify(isi, null, 1)};\n`;
-}
-
 /** Alamat http/https yang aman dijadikan tautan, atau null. */
 function urlAman(teks) {
   let t = teks.trim();
@@ -512,6 +505,7 @@ function mulaiTampilan() {
     for (const f of document.querySelectorAll('form')) f.reset();
     pakaiGambar('');
     el('lihat-gambar').width = 0;
+    bersihkanKonten();
     gambarPortfolio();
     for (const d of document.querySelectorAll('dialog[open]')) tutupDialog(d);
     el('cari').value = '';
@@ -652,6 +646,7 @@ function mulaiTampilan() {
     el('saring-favorit').setAttribute('aria-pressed', String(saring.favorit));
     for (const t of document.querySelectorAll('[data-saring]')) t.dataset.jumlah = saringItem(items, { jenis: t.dataset.saring }).length;
     el('saring-favorit').dataset.jumlah = saringItem(items, { favorit: true }).length;
+    el('konten-situs').hidden = !(sesi?.admin && saring.jenis === 'login' && !saring.favorit);
     gambarPortfolio();
     el('jumlah-item').textContent = items.length;
     const lemah = items.filter(({ isi }) => isi.jenis === 'login' && isi.password && kekuatan(isi.password).skor < 2).length;
@@ -744,7 +739,7 @@ function mulaiTampilan() {
   /* --- Portfolio: judul di atas robot, dan panel isinya --- */
 
   let robotDibuka = 0; let urutanPortfolio = 0;
-  const publik = (typeof PORTFOLIO_PUBLIK === 'undefined' ? [] : PORTFOLIO_PUBLIK).map((i, n) => ({ id: `publik-${n}`, isi: rapikan({ ...i, jenis: 'portfolio' }) }));
+  let publik = []; // portfolio untuk pengunjung, diatur admin di Konten situs
   const milikRobot = (n) => saringItem(sesi ? items : publik, { jenis: 'portfolio' }).filter(({ isi }) => (Number(isi.robot) || 1) === n);
 
   function gambarPortfolio() {
@@ -906,7 +901,8 @@ function mulaiTampilan() {
     return isi;
   }
 
-  const kotor = () => halaman === 'item' && (!!kerjaGambar || isiAwal !== JSON.stringify(bacaForm()));
+  const kotor = () => (halaman === 'item' && (!!kerjaGambar || isiAwal !== JSON.stringify(bacaForm())))
+    || (halaman === 'konten-isi' && (!!kerjaKarya || awalKonten !== JSON.stringify(bacaKonten())));
 
   async function bolehTinggalkan() {
     if (!kotor()) return true;
@@ -974,12 +970,13 @@ function mulaiTampilan() {
   /** Kembali lewat riwayat browser, supaya tombol kembali di HP berperilaku sama. */
   function kembali() {
     isiAwal = JSON.stringify(bacaForm()); // sudah disetujui atau disimpan
+    kerjaKarya = null; awalKonten = JSON.stringify(bacaKonten());
     history.back();
   }
 
   window.addEventListener('popstate', async () => {
     if (!sesi) { ruteTamu(); return; }
-    if ((halaman !== 'item' && halaman !== 'pengaturan')) return;
+    if (!['item', 'pengaturan', 'konten', 'konten-isi'].includes(halaman)) return;
     if (sibuk) {
       history.pushState({ sub: true }, '');
       return;
@@ -990,6 +987,7 @@ function mulaiTampilan() {
       kembali();
       return;
     }
+    if (halaman === 'konten-isi') { gambarKonten(); return; }
     keDaftar();
   });
   window.addEventListener('beforeunload', (e) => { if (sesi && kotor()) e.preventDefault(); });
@@ -1057,6 +1055,186 @@ function mulaiTampilan() {
       tombol.disabled = false;
     }
   });
+
+  /* --- Konten situs: admin mengatur isi enam menu depan --- */
+
+  let konten = null; // { menu, versi, daftar } yang sedang diatur. Isi bawaan belum punya id.
+  let urutanKonten = -1; let gambarKarya = ''; let kerjaKarya = null; let awalKonten = '';
+  const isianKonten = (b) => el(`konten-isian-${b}`);
+  const ISIAN = KONTEN.BIDANG.filter((b) => b !== 'gambar');
+
+  for (const [menu, { nama, wujud }] of Object.entries(KONTEN.MENU)) {
+    const t = buat('button', '', ''); t.type = 'button'; t.dataset.situs = menu;
+    t.append(buat('b', '', nama), buat('span', '', wujud));
+    t.addEventListener('click', () => { history.pushState({ sub: true }, ''); bukaKonten(menu); });
+    el('situs-menu').append(t);
+  }
+  for (const o of el('item-robot').options) isianKonten('robot').append(new Option(o.textContent, o.value));
+
+  function bersihkanKonten() {
+    konten = null; urutanKonten = -1; kerjaKarya = null; pakaiKarya('');
+    el('konten-daftar').replaceChildren(); el('konten-salin').replaceChildren(); el('konten-status').textContent = '';
+  }
+  async function bukaKonten(menu) {
+    konten = null;
+    tampilkan('konten');
+    el('konten-judul').textContent = `Konten ${KONTEN.MENU[menu].nama}`;
+    el('konten-daftar').replaceChildren(); el('konten-tambah').disabled = true; el('konten-bawaan').hidden = true;
+    el('konten-status').textContent = 'Memuat isi…';
+    const k = kunjungan;
+    try {
+      const { versi, daftar } = await panggil('kontenAdmin', [menu]);
+      if (k !== kunjungan) return;
+      konten = { menu, versi, daftar: daftar.length ? daftar : KONTEN.BAWAAN[menu].map((b) => ({ ...b })) };
+      gambarKonten();
+    } catch (err) {
+      if (k === kunjungan) el('konten-status').textContent = err.message === 'Permintaan tidak valid.' ? 'Konten situs belum aktif di server. Pasang Code.gs yang baru, jalankan setup, lalu deploy versi baru.' : err.message;
+    }
+  }
+
+  function gambarKonten() {
+    if (halaman !== 'konten') tampilkan('konten');
+    if (!konten) return;
+    const { menu, daftar, versi } = konten;
+    el('konten-tambah').disabled = false;
+    el('konten-bawaan').hidden = versi === 'bawaan';
+    el('konten-status').textContent = versi === 'bawaan' ? 'Ini isi bawaan. Begitu Anda mengubahnya, isi Anda yang tampil.' : `${daftar.length} bagian, tampil sesuai urutan ini.`;
+    el('konten-daftar').replaceChildren(...daftar.map((b, i) => {
+      const li = buat('li', 'item'); const buka = buat('button', 'item-buka'); buka.type = 'button';
+      const teks = buat('span', 'item-teks');
+      const judul = b.judul || b.isi || b.tautan;
+      teks.append(buat('span', 'item-judul', judul), buat('span', 'item-kecil', [KONTEN.BENTUK[b.bentuk].nama, b.bentuk === 'karya' && `robot ${b.robot || 1}`, b.judul && b.isi].filter(Boolean).join(' · ')));
+      buka.append(teks); buka.addEventListener('click', () => bukaIsian(i));
+      li.append(buka);
+      const tombol = (kelas, tanda, nama, kerja) => {
+        const t = buat('button', kelas, tanda); t.type = 'button'; t.title = nama; t.setAttribute('aria-label', `${nama} ${judul}`); t.addEventListener('click', kerja); li.append(t); return t;
+      };
+      const geser = (ke) => ubahKonten(daftar.map((x, j) => (j === i ? daftar[ke] : j === ke ? daftar[i] : x)), 'Urutan disimpan.');
+      tombol('tombol-ikon', '↑', 'Naikkan', () => geser(i - 1)).disabled = i === 0;
+      tombol('tombol-ikon', '↓', 'Turunkan', () => geser(i + 1)).disabled = i === daftar.length - 1;
+      tombol('tombol-ikon buang', '✕', 'Hapus', async () => {
+        const habis = daftar.length === 1 ? ' Ini isi terakhir, jadi menu ini kembali ke isi bawaan.' : '';
+        if (await tanya('Hapus isi ini?', `"${judul.slice(0, 80)}" akan hilang dari menu ${KONTEN.MENU[menu].nama} untuk semua pengunjung.${habis}`, 'Hapus') && sesi) ubahKonten(daftar.filter((_, j) => j !== i), 'Isi dihapus.');
+      });
+      return li;
+    }));
+  }
+
+  /** Mengirim seluruh urutan. Bagian yang tidak berubah cukup id-nya. */
+  async function kirimKonten(daftar) {
+    const ini = konten;
+    const hasil = await panggil('aturKonten', [ini.menu, daftar.map((b) => (b.id ? { id: b.id } : b)), ini.versi]);
+    const tersimpan = daftar.map((b, i) => ({ ...b, id: hasil.id[i] }));
+    if (konten === ini) konten = { menu: ini.menu, versi: hasil.versi, daftar: tersimpan.length ? tersimpan : KONTEN.BAWAAN[ini.menu].map((b) => ({ ...b })) };
+    KONTEN.pasang(ini.menu, tersimpan.length ? tersimpan : KONTEN.BAWAAN[ini.menu]);
+    if (ini.menu === 'portfolio') karyaDimuat = false;
+    muatKontenSitus();
+  }
+  async function ubahKonten(daftar, pesan) {
+    const g = generasi; const { menu } = konten;
+    el('konten-daftar').inert = true;
+    try {
+      await kirimKonten(daftar);
+      info(pesan);
+      if (halaman === 'konten') gambarKonten();
+    } catch (err) {
+      if (g !== generasi) return;
+      if (err.kode === 'KONFLIK') await bukaKonten(menu);
+      if (g === generasi) el('konten-status').textContent = err.message;
+    } finally {
+      el('konten-daftar').inert = false;
+    }
+  }
+  el('konten-tambah').addEventListener('click', () => bukaIsian(-1));
+  el('konten-bawaan').addEventListener('click', async () => {
+    if (konten && await tanya('Kembalikan ke isi bawaan?', `Semua isi yang Anda atur di menu ${KONTEN.MENU[konten.menu].nama} akan dihapus.`, 'Kembalikan') && sesi) ubahKonten([], 'Menu kembali ke isi bawaan.');
+  });
+
+  function pakaiKarya(isi) {
+    gambarKarya = isi;
+    el('konten-hapus-gambar').hidden = !isi;
+    return gambarKe(el('konten-lihat'), isi);
+  }
+  function aturIsian() {
+    const { bidang, label = {}, maks = 3000 } = KONTEN.BENTUK[el('konten-bentuk').value];
+    for (const d of document.querySelectorAll('[data-bidang]')) d.hidden = !bidang.includes(d.dataset.bidang);
+    document.querySelector('[for="konten-isian-judul"]').textContent = label.judul || 'Judul';
+    document.querySelector('[for="konten-isian-isi"]').textContent = label.isi || 'Isi';
+    isianKonten('isi').maxLength = maks;
+    el('baris-konten-salin').hidden = el('konten-bentuk').value !== 'karya' || el('konten-salin').options.length < 2;
+  }
+  function bacaKonten() {
+    const { bidang } = KONTEN.BENTUK[el('konten-bentuk').value] || { bidang: [] };
+    const isi = { bentuk: el('konten-bentuk').value };
+    for (const b of ISIAN) if (bidang.includes(b) && isianKonten(b).value.trim()) isi[b] = isianKonten(b).value.trim();
+    if (bidang.includes('gambar') && gambarKarya) isi.gambar = gambarKarya;
+    return isi;
+  }
+  function isikanKonten(b) {
+    for (const n of ISIAN) isianKonten(n).value = b[n] || (n === 'robot' ? '1' : '');
+    el('konten-info-gambar').textContent = 'Dikecilkan otomatis. Gambar ini bisa dilihat semua pengunjung.';
+    pakaiKarya(b.gambar || '');
+  }
+  function bukaIsian(i) {
+    if (!konten) return;
+    history.pushState({ sub: true }, '');
+    tampilkan('konten-isi');
+    urutanKonten = i; kerjaKarya = null;
+    const { menu, daftar } = konten; const b = daftar[i];
+    // Bentuk yang hanya boleh satu tidak ditawarkan lagi kalau sudah ada
+    const boleh = KONTEN.MENU[menu].bentuk.filter((n) => n === b?.bentuk || !KONTEN.BENTUK[n].satu || !daftar.some((d) => d.bentuk === n));
+    el('konten-bentuk').replaceChildren(...boleh.map((n) => new Option(KONTEN.BENTUK[n].nama, n)));
+    el('konten-bentuk').value = b ? b.bentuk : boleh.find((n) => !KONTEN.BENTUK[n].satu) || boleh[0];
+    el('konten-judul-form').textContent = `${b ? 'Ubah' : 'Tambah'} isi ${KONTEN.MENU[menu].nama}`;
+    const karya = saringItem(items, { jenis: 'portfolio' });
+    el('konten-salin').replaceChildren(new Option('Isi sendiri', ''), ...karya.map((k) => new Option(k.isi.judul, k.id)));
+    isikanKonten(b || {});
+    aturIsian();
+    awalKonten = JSON.stringify(bacaKonten());
+  }
+  el('konten-bentuk').addEventListener('change', aturIsian);
+  el('konten-salin').addEventListener('change', () => {
+    const k = items.find((x) => x.id === el('konten-salin').value);
+    if (k) { kerjaKarya = null; isikanKonten(KONTEN.dariItem(k.isi)); }
+  });
+  el('konten-hapus-gambar').addEventListener('click', () => { kerjaKarya = null; pakaiKarya(''); });
+  el('konten-gambar').addEventListener('change', () => {
+    const file = el('konten-gambar').files[0]; if (!file) return;
+    const k = kunjungan; el('konten-info-gambar').textContent = 'Mengecilkan gambar…';
+    const kerja = kecilkanGambar(file).then((isi) => {
+      if (k === kunjungan && kerjaKarya === kerja) { pakaiKarya(isi); el('konten-info-gambar').textContent = `Siap disimpan, ${Math.round(isi.length * 0.75 / 1024)} KB.`; }
+      return '';
+    }, (err) => { if (k === kunjungan) el('konten-info-gambar').textContent = err.message; return err.message; }).finally(() => { if (kerjaKarya === kerja) kerjaKarya = null; if (k === kunjungan) el('konten-gambar').value = ''; });
+    kerjaKarya = kerja;
+  });
+
+  pasangForm('form-konten', 'Menyimpan…', async () => {
+    const k = kunjungan;
+    if (kerjaKarya) { const salah = await kerjaKarya; if (k !== kunjungan) return; if (salah) throw new Error(salah); }
+    const isi = bacaKonten(); const { wajib, bidang } = KONTEN.BENTUK[isi.bentuk];
+    if (wajib && !isi[wajib]) throw new Error(wajib === 'tautan' ? 'Tautannya belum diisi.' : 'Judul belum diisi.');
+    if (!bidang.some((b) => isi[b])) throw new Error('Isinya masih kosong.');
+    if (isi.tautan && !/^https?:\/\//i.test(isi.tautan)) isi.tautan = `https://${isi.tautan}`;
+    const { daftar } = konten;
+    const form = el('form-konten'); form.inert = true;
+    try {
+      await kirimKonten(urutanKonten < 0 ? [...daftar, isi] : daftar.map((b, i) => (i === urutanKonten ? isi : b)));
+      info('Isi disimpan dan sudah tampil untuk pengunjung.');
+      if (k === kunjungan) kembali();
+    } finally { form.inert = false; }
+  });
+
+  /* Isi untuk pengunjung. Kalau server lama atau tidak terjangkau, isi bawaan tetap tampil. */
+  function muatKontenSitus() { return kirim('daftarKonten').then((semua) => { KONTEN.samakan(semua); KONTEN.ingat(semua); }, () => {}); }
+  let karyaDimuat = false;
+  function muatKarya() {
+    if (karyaDimuat || sesi) return;
+    karyaDimuat = true;
+    kirim('daftarKarya').then((daftar) => {
+      publik = (daftar || []).map((k, n) => ({ id: `publik-${n}`, isi: rapikan({ ...KONTEN.keItem(k), jenis: 'portfolio' }) }));
+      if (!sesi) gambarPortfolio();
+    }, () => { karyaDimuat = false; });
+  }
 
   /* --- Generator --- */
 
@@ -1175,7 +1353,6 @@ function mulaiTampilan() {
     el('form-pulih').reset();
     el('form-ganti').reset();
     el('hasil-ekspor').textContent = '';
-    el('hasil-terbit').textContent = '';
     el('bagian-moderasi').hidden = !sesi?.admin;
     el('moderasi').open = false;
     el('daftar-moderasi').replaceChildren();
@@ -1194,14 +1371,6 @@ function mulaiTampilan() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
-
-  el('terbitkan').addEventListener('click', async () => {
-    const pilih = items.filter(({ isi }) => isi.jenis === 'portfolio').map((i) => i.isi);
-    if (!pilih.length) { el('hasil-terbit').textContent = 'Belum ada item Portfolio di brankas Anda.'; return; }
-    if (!(await tanya('Terbitkan portfolio?', `${pilih.length} portfolio akan ditulis tanpa enkripsi: ${pilih.map((i) => i.judul).join(', ')}. Siapa pun bisa membacanya setelah dipasang di situs.`, 'Unduh')) || !sesi) return;
-    unduh(berkasPublik(pilih), 'portfolio-publik.js', 'text/javascript');
-    el('hasil-terbit').textContent = 'Berkas diunduh. Ganti web/portfolio-publik.js dengan berkas ini, lalu publikasikan situsnya.';
-  });
 
   el('ekspor').addEventListener('click', async () => {
     const g = generasi;
@@ -1294,7 +1463,7 @@ function mulaiTampilan() {
   const AKSI = {
     login: 'Masuk', gagal: 'Percobaan masuk gagal', daftar: 'Akun dibuat', tambah: 'Menambah item', ubah: 'Mengubah item',
     hapus: 'Menghapus item', ekspor: 'Mengunduh cadangan', impor: 'Memulihkan cadangan', ganti: 'Mengganti master password',
-    logout: 'Keluar', terkunci: 'Akun dikunci karena 5 kali gagal', moderasi: 'Meninjau Shoutbox', curiga: 'Aktivitas mencurigakan',
+    logout: 'Keluar', terkunci: 'Akun dikunci karena 5 kali gagal', moderasi: 'Meninjau Shoutbox', konten: 'Mengubah konten situs', curiga: 'Aktivitas mencurigakan',
   };
 
   el('aktivitas').addEventListener('toggle', async () => {
@@ -1332,7 +1501,7 @@ function mulaiTampilan() {
     if (halaman === 'brankas') { tutupPortfolio(true); aturMenu('semua'); }
     BERANDA.tutup(true); tampilkan('beranda'); if (kartu) BERANDA.buka(nama, true);
   }
-  function bukaGaleri() { tampilkan('brankas'); aturMenu('portfolio', false); gambarPortfolio(); }
+  function bukaGaleri() { tampilkan('brankas'); aturMenu('portfolio', false); gambarPortfolio(); muatKarya(); }
   for (const t of document.querySelectorAll('[data-ke]')) {
     t.addEventListener('click', () => {
       const ke = t.dataset.ke;
@@ -1356,7 +1525,7 @@ function mulaiTampilan() {
   const RIWAYAT = 'veronica.pesan-saya';
   const pesanSaya = () => { try { const d = JSON.parse(sessionStorage.getItem(RIWAYAT)); return Array.isArray(d) ? d : []; } catch { return []; } };
   const simpanPesanSaya = (daftar) => { try { sessionStorage.setItem(RIWAYAT, JSON.stringify(daftar.slice(0, 10))); } catch { /* penyimpanan dimatikan: cukup tidak diingat */ } };
-  const rapikan = (teks) => teks.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const satuBaris = (teks) => teks.normalize('NFC').replace(/\s+/g, ' ').trim();
   let pesanTampil = [];
   function gambarPesan() {
     const menunggu = pesanSaya().filter((s) => !pesanTampil.some((p) => p.nama === s.nama && p.pesan === s.pesan));
@@ -1392,7 +1561,7 @@ function mulaiTampilan() {
       await coba();
     }
     const waktu = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 16);
-    simpanPesanSaya([{ nama: rapikan(isi.nama), pesan: rapikan(isi.pesan), waktu }, ...pesanSaya()]);
+    simpanPesanSaya([{ nama: satuBaris(isi.nama), pesan: satuBaris(isi.pesan), waktu }, ...pesanSaya()]);
     gambarPesan(); el('daftar-pesan').scrollTop = 0;
     el('pesan-isi').value = '';
     el('pesan-sisa').textContent = 'Maksimal 280 karakter, tanpa tautan atau kontak.';
@@ -1465,6 +1634,7 @@ function mulaiTampilan() {
 
   const luncur = !location.hash && BERANDA.siagakan(); // kapsul menu diluncurkan dari tubuh VERONICA setelah layar memuat selesai
   ruteTamu(true);
+  muatKontenSitus();
   MUAT.penuhi().then((ya) => { if (ya) MUAT.batal(); if (luncur) BERANDA.luncurkan(); });
 }
 
@@ -1472,7 +1642,7 @@ if (typeof document !== 'undefined') mulaiTampilan();
 if (typeof module !== 'undefined') {
   module.exports = {
     ITERASI, HURUF, buatSalt, turunkanKunci, enkripsi, dekripsi, kirim, masuk, daftarkan, pecahkanTeka, periksaMaster, keBase64, dariBase64,
-    buatPassword, kekuatan, saringItem, urlAman, sisaBuka, rapikan, berkasPublik,
+    buatPassword, kekuatan, saringItem, urlAman, sisaBuka, rapikan,
     buatCadangan, bukaCadangan, itemBelumAda, siapkanGantiMaster,
   };
 }

@@ -1,5 +1,16 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 1.9.0
+
+**`gas/Code.gs` berubah.** Pasang ulang di Apps Script, jalankan `setup` (membuat sheet `KONTEN`), lalu deploy versi baru.
+
+- Diperbaiki: item tidak bisa disimpan ("teks.normalize is not a function") dan item lama tidak bisa dibuka di 1.7.1 dan 1.8.0. Penyebabnya dua fungsi bernama sama; datanya tidak rusak. Sekarang ada tes yang mencegah nama fungsi bertabrakan.
+- Konten situs: di menu Assignments, admin bisa menambah, mengubah, mengurutkan, dan menghapus isi About, Profile, Portfolio, Contact, Multiverse, dan Shoutbox. Perubahannya langsung tampil ke pengunjung tanpa push.
+- Portfolio untuk pengunjung sekarang diatur dari sana, bisa disalin dari portfolio di brankas. `web/portfolio-publik.js` dan tombol "Unduh portfolio publik" dihapus.
+- Isi menu disimpan di sheet `KONTEN` tanpa enkripsi karena memang untuk umum. Selama belum diatur, isi bawaan yang tampil.
+- `setup` menetapkan akun tertua sebagai admin kalau belum ada admin.
+- Server lokal: akun pertama otomatis menjadi admin.
+
 ## 2026-12-30: Versi 1.8.0
 
 **`gas/Code.gs` berubah.** Pasang ulang di Apps Script, jalankan `setup` (menambah kolom `hp` dan `email` di sheet `PESAN`), lalu deploy versi baru.

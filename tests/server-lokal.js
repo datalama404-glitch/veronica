@@ -24,6 +24,8 @@ http.createServer((req, res) => {
       res.setHeader('Content-Type', 'application/json');
       res.setHeader('Access-Control-Allow-Origin', '*'); // seperti ContentService
       res.end(server.kirimMentah(isi));
+      // Akun pertama langsung menjadi admin, supaya semua fitur bisa dicoba di komputer sendiri
+      if (!process.env.TANPA_ADMIN && isi.includes('"daftar"') && !server.prop.has('ADMIN')) try { server.gas.memo_ = {}; server.gas.tetapkanAdmin(); } catch { /* belum ada akun */ }
       while (server.galat.length) console.error(server.galat.shift());
     });
     return;

@@ -16,7 +16,7 @@
   <script src="kapal3d.js" defer></script>
   <script src="galeri.js" defer></script>
   <script src="beranda.js" defer></script>
-  <script src="portfolio-publik.js" defer></script>
+  <script src="konten.js" defer></script>
   <script src="sistem.js" defer></script>
   <script src="suara.js" defer></script>
   <script src="app.js" defer></script>
@@ -251,7 +251,7 @@
     <p class="mode" aria-hidden="true">Siaga</p>
     <article class="isi-portfolio kartu-info" data-kartu="about" aria-labelledby="judul-about" hidden>
       <header><p>About</p><button type="button" class="biasa" data-tutup-kartu>Kembali</button></header>
-      <div class="gulir">
+      <div class="gulir"><div data-konten="about">
         <h1 id="judul-about" tabindex="-1">Penjaga rahasia yang tidak bisa membacanya</h1>
         <p class="pembuka">VERONICA adalah brankas password dan ruang pamer karya dalam satu tempat. Setiap isi dikunci di perangkat Anda sebelum dikirim, jadi server hanya menyimpan data yang tidak bisa dibukanya.</p>
         <ol class="alur-kunci">
@@ -268,23 +268,24 @@
           <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer"><b>Panduan OWASP</b><span>Cara menyimpan password dengan benar</span></a></li>
           <li><a href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer"><b>Have I Been Pwned</b><span>Periksa apakah email pernah bocor</span></a></li>
         </ul>
-      </div>
+      </div></div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="profile" aria-labelledby="judul-profile" hidden>
       <header><p>Profile</p><button type="button" class="biasa" data-tutup-kartu>Kembali</button></header>
-      <div class="gulir">
+      <div class="gulir"><div data-konten="profile">
         <h1 id="judul-profile" tabindex="-1">VERONICA</h1>
         <p class="pembuka">Robot penjaga dengan empat modul zirah yang mengelilingi satu reaktor. Tenang saat berjaga, dan setiap tugas punya wujudnya sendiri.</p>
         <dl class="data-robot"><div><dt>Peran</dt><dd>Penjaga brankas</dd></div><div><dt>Tubuh</dt><dd>4 modul, 4 roket, 1 inti</dd></div><div><dt>Wujud</dt><dd>6 bentuk</dd></div><div><dt>Tim</dt><dd>7 robot dan 1 pilot</dd></div></dl>
-        <h2>Coba wujudnya</h2>
-        <div class="coba-wujud" role="group" aria-label="Wujud VERONICA"><button type="button" data-coba="semua" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg>Siaga</button><button type="button" data-coba="login" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M12 7L6 11v9M12 7l6 4v9"/></svg>Robot</button><button type="button" data-coba="portfolio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg>Antena</button><button type="button" data-coba="kartu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg>Modul lepas</button><button type="button" data-coba="catatan" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg>Kaki mekar</button><button type="button" data-coba="favorit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Bintang</button></div>
         <h2>Kemampuan</h2>
         <ul class="kemampuan"><li><b>Menyimpan</b> password, kartu, catatan, dan portfolio dalam satu brankas terkunci.</li><li><b>Membuat</b> password acak yang kuat, lalu mengosongkan clipboard setelah 30 detik.</li><li><b>Memamerkan</b> karya lewat delapan robot yang mengelilingi panggung.</li></ul>
+        </div>
+        <h2>Coba wujudnya</h2>
+        <div class="coba-wujud" role="group" aria-label="Wujud VERONICA"><button type="button" data-coba="semua" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg>Siaga</button><button type="button" data-coba="login" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M12 7L6 11v9M12 7l6 4v9"/></svg>Robot</button><button type="button" data-coba="portfolio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg>Antena</button><button type="button" data-coba="kartu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg>Modul lepas</button><button type="button" data-coba="catatan" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg>Kaki mekar</button><button type="button" data-coba="favorit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Bintang</button></div>
       </div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="contact" aria-labelledby="judul-contact" hidden>
       <header><p>Contact</p><button type="button" class="biasa" data-tutup-kartu>Kembali</button></header>
-      <div class="gulir">
+      <div class="gulir"><div data-konten="contact">
         <h1 id="judul-contact" tabindex="-1">Hubungi pengembang</h1>
         <p class="pembuka">Ada pertanyaan, saran, atau menemukan masalah? Kirim lewat GitHub. Pesannya terbuka untuk umum, jadi jangan menulis password atau data pribadi.</p>
         <ul class="tautan">
@@ -292,12 +293,12 @@
           <li><a href="https://github.com/datalama404-glitch/veronica/issues" target="_blank" rel="noopener noreferrer"><b>Lihat pertanyaan lain</b><span>Mungkin jawabannya sudah ada</span></a></li>
           <li><a href="https://github.com/datalama404-glitch" target="_blank" rel="noopener noreferrer"><b>datalama404</b><span>Profil pengembang di GitHub</span></a></li>
         </ul>
-      </div>
+      </div></div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="shoutbox" aria-labelledby="judul-shoutbox" hidden>
       <header><p>Shoutbox</p><button type="button" class="biasa" data-tutup-kartu>Kembali</button></header>
       <div class="gulir">
-        <h1 id="judul-shoutbox" tabindex="-1">Tinggalkan pesan</h1>
+        <div data-konten="shoutbox"><h1 id="judul-shoutbox" tabindex="-1">Tinggalkan pesan</h1></div>
         <div class="dua">
         <form id="form-pesan" novalidate autocomplete="off">
           <label for="pesan-nama">Nama</label>
@@ -320,6 +321,7 @@
         <ul class="papan" id="daftar-pesan" tabindex="0" aria-labelledby="judul-papan"></ul>
         </section>
         </div>
+        <div data-konten-lanjut="shoutbox"></div>
       </div>
     </article>
   </main>
@@ -354,6 +356,10 @@
         <h1>Isi brankas</h1>
         <button type="button" class="utama" id="tambah-item">Tambah item</button>
       </div>
+      <section class="situs" id="konten-situs" aria-labelledby="judul-situs" hidden>
+        <h2 id="judul-situs">Konten situs <small>bisa dibaca semua pengunjung</small></h2>
+        <div class="situs-menu" id="situs-menu"></div>
+      </section>
       <label class="sr" for="cari">Cari item</label>
       <input id="cari" type="search" placeholder="Cari judul, username, alamat, atau catatan" autocomplete="off" autocapitalize="none" spellcheck="false">
       <p class="status" id="status-daftar" role="status"></p>
@@ -462,6 +468,55 @@
     </form>
   </main>
 
+  <main class="isi atur-konten" data-halaman="konten" hidden>
+    <div class="bidang">
+      <div class="kepala">
+        <h1 id="konten-judul">Konten</h1>
+        <button type="button" class="utama" id="konten-tambah">Tambah isi</button>
+      </div>
+      <p class="petunjuk">Isi ini tidak terenkripsi dan bisa dibaca siapa saja. Jangan menulis password atau data pribadi.</p>
+      <p class="status" id="konten-status" role="status"></p>
+      <ul class="daftar" id="konten-daftar"></ul>
+      <div class="aksi">
+        <button type="button" class="biasa" data-kembali>Kembali</button>
+        <button type="button" class="hapus" id="konten-bawaan">Kembalikan ke isi bawaan</button>
+      </div>
+    </div>
+  </main>
+
+  <main class="isi sempit" data-halaman="konten-isi" hidden>
+    <form id="form-konten" autocomplete="off" novalidate>
+      <h1 id="konten-judul-form">Tambah isi</h1>
+      <div id="baris-konten-salin" hidden>
+        <label for="konten-salin">Ambil dari portfolio di brankas</label>
+        <select id="konten-salin"></select>
+      </div>
+      <label for="konten-bentuk">Bentuk</label>
+      <select id="konten-bentuk"></select>
+      <div data-bidang="judul"><label for="konten-isian-judul">Judul</label><input id="konten-isian-judul" maxlength="150"></div>
+      <div data-bidang="peran"><label for="konten-isian-peran">Peran atau klien</label><input id="konten-isian-peran" maxlength="200"></div>
+      <div data-bidang="tautan"><label for="konten-isian-tautan">Tautan</label><input id="konten-isian-tautan" type="url" inputmode="url" maxlength="500" placeholder="https://" autocapitalize="none" spellcheck="false"></div>
+      <div data-bidang="gambar">
+        <label for="konten-gambar">Gambar</label>
+        <input id="konten-gambar" type="file" accept="image/*">
+        <canvas id="konten-lihat" role="img" aria-label="Gambar portfolio" hidden></canvas>
+        <button type="button" class="biasa" id="konten-hapus-gambar" hidden>Hapus gambar</button>
+        <p class="petunjuk" id="konten-info-gambar" role="status"></p>
+      </div>
+      <div class="berdua">
+        <div data-bidang="tahun"><label for="konten-isian-tahun">Tahun pembuatan</label><input id="konten-isian-tahun" inputmode="numeric" maxlength="4"></div>
+        <div data-bidang="robot"><label for="konten-isian-robot">Robot</label><select id="konten-isian-robot"></select></div>
+      </div>
+      <div data-bidang="teknologi"><label for="konten-isian-teknologi">Teknologi</label><input id="konten-isian-teknologi" maxlength="300" placeholder="Misalnya Laravel, PostgreSQL, Flutter"></div>
+      <div data-bidang="isi"><label for="konten-isian-isi">Isi</label><textarea id="konten-isian-isi" rows="5" maxlength="3000"></textarea></div>
+      <p class="pesan" role="alert"></p>
+      <div class="aksi">
+        <button type="submit" class="utama">Simpan</button>
+        <button type="button" class="biasa" data-kembali>Batal</button>
+      </div>
+    </form>
+  </main>
+
   <main class="isi sempit" id="halaman-atur" data-halaman="pengaturan" hidden>
     <h1>Pengaturan</h1>
 
@@ -492,13 +547,6 @@
         <p class="petunjuk" id="status-moderasi" role="status"></p>
         <ul class="papan" id="daftar-moderasi"></ul>
       </details>
-    </section>
-
-    <section>
-      <h2>Portfolio untuk pengunjung</h2>
-      <p>Pengunjung tanpa akun hanya melihat portfolio yang Anda terbitkan. Berkas ini tidak terenkripsi, dan isinya hanya item berjenis Portfolio.</p>
-      <div class="aksi"><button type="button" class="biasa" id="terbitkan">Unduh portfolio publik</button></div>
-      <p class="petunjuk" id="hasil-terbit" role="status"></p>
     </section>
 
     <section>
@@ -579,7 +627,7 @@
       <div><dt>Master password</dt><dd>Tidak dikirim</dd></div>
       <div><dt>Kunci otomatis</dt><dd>5 menit</dd></div>
     </dl>
-    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 1.8.0</span></p>
+    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 1.9.0</span></p>
     <p class="kaki-tab" aria-hidden="true"><time data-tanggal></time></p>
     <p class="kaki-tab" aria-hidden="true"><time data-pukul></time></p>
     <p class="kaki-sisi">Data terenkripsi</p>

@@ -159,3 +159,50 @@ test('sheet PESAN lama tanpa kolom hp dan email tetap jalan, lalu dilengkapi set
   assert.equal(s.baris('PESAN')[0].pesan, 'tes');
   sh.sel[0][2] = 'lain'; assert.throws(() => s.gas.setup(), /tidak sesuai/);
 });
+
+test('konten situs: admin menambah, mengubah, mengurutkan, menghapus; pengunjung hanya membaca', () => {
+  const s = siap(); const a = s.masuk('pemilik').token; const b = s.masuk('tamu1').token;
+  for (const fn of ['kontenAdmin', 'aturKonten']) {
+    assert.match(s.panggil(fn, ['about', [], 'bawaan'], b).error, /tidak punya akses/); assert.equal(s.panggil(fn, ['about', [], 'bawaan']).kode, 'SESI');
+  }
+  assert.deepEqual(s.panggil('daftarKonten').data, {}); assert.equal(s.panggil('daftarKarya').data, null);
+  let r = s.panggil('aturKonten', ['about', [{ bentuk: 'pembuka', judul: 'Halo', isi: 'baris 1\r\nbaris 2' }, { bentuk: 'teks', judul: '=1+1', isi: '<img src=x onerror=alert(1)>' }], 'bawaan'], a).data;
+  assert.deepEqual(s.panggil('daftarKonten').data, { about: [{ bentuk: 'pembuka', judul: 'Halo', isi: 'baris 1\nbaris 2' }, { bentuk: 'teks', judul: '=1+1', isi: '<img src=x onerror=alert(1)>' }] });
+  s.panggil('aturKonten', ['contact', [{ bentuk: 'tautan', tautan: 'https://contoh.id/a?b=1', judul: 'Situs' }], 'bawaan'], a);
+  const [x, y] = r.id; const lama = r.versi;
+  r = s.panggil('aturKonten', ['about', [{ id: y }, { bentuk: 'poin', isi: 'baru' }, { id: x }], lama], a).data; // urut ulang dan tambah
+  assert.deepEqual(s.panggil('daftarKonten').data.about.map((k) => k.judul || k.isi), ['=1+1', 'baru', 'Halo']);
+  assert.equal(s.panggil('aturKonten', ['about', [], lama], a).kode, 'KONFLIK'); // perangkat lain memakai isi lama
+  assert.equal(s.panggil('aturKonten', ['about', [{ id: x }, { id: x }], r.versi], a).kode, 'KONFLIK');
+  assert.equal(s.panggil('aturKonten', ['contact', [{ id: x }], s.panggil('kontenAdmin', ['contact'], a).data.versi], a).kode, 'KONFLIK');
+  s.panggil('aturKonten', ['about', [], r.versi], a);
+  assert.deepEqual(Object.keys(s.panggil('daftarKonten').data), ['contact']); assert.equal(s.baris('KONTEN').length, 1);
+  assert.equal(s.panggil('daftarLog', [], a).data[0].aksi, 'konten');
+});
+
+test('konten situs: kiriman yang salah ditolak dan tidak mengubah apa pun', () => {
+  const s = siap(); const a = s.masuk('pemilik').token; const coba = (menu, isi) => s.panggil('aturKonten', [menu, [isi], 'bawaan'], a);
+  for (const tautan of ['javascript:alert(1)', 'data:text/html,x', '//contoh.id', 'https://', 'https://a@jahat.id', 'ftp://x.id', 'https://x.id/ spasi']) assert.match(coba('contact', { bentuk: 'tautan', judul: 'x', tautan }).error, /Tautan/, tautan);
+  for (const [menu, isi, pola] of [['toString', {}, /Menu/], ['about', null, /Bentuk/], ['about', { bentuk: 'karya', judul: 'x' }, /Bentuk/], ['about', { bentuk: 'teks' }, /kosong/], ['about', { bentuk: 'langkah', isi: 'x' }, /Judul/],
+    ['about', { bentuk: 'teks', judul: 5 }, /tidak valid/], ['about', { bentuk: 'teks', isi: 'x'.repeat(3001) }, /maksimal/], ['multiverse', { bentuk: 'pembuka', judul: 'x' }, /Bentuk/],
+    ['portfolio', { bentuk: 'karya', judul: 'x', robot: '9' }, /robot/], ['portfolio', { bentuk: 'karya', judul: 'x', tahun: '26' }, /Tahun/], ['portfolio', { bentuk: 'karya', judul: 'x', gambar: '<svg>' }, /Gambar/]]) assert.match(coba(menu, isi).error, pola);
+  assert.match(s.panggil('aturKonten', ['about', Array(41).fill({ bentuk: 'label', judul: 'x' }), 'bawaan'], a).error, /maksimal 40/);
+  assert.match(s.panggil('aturKonten', ['about', [{ bentuk: 'pembuka', judul: 'a' }, { bentuk: 'pembuka', judul: 'b' }], 'bawaan'], a).error, /satu/);
+  assert.equal(s.baris('KONTEN').length, 0);
+});
+
+test('konten situs: portfolio umum terpisah dari brankas dan bidang rahasia tidak ikut tersimpan', () => {
+  const s = siap(); const a = s.masuk('pemilik').token;
+  const r = s.panggil('aturKonten', ['portfolio', [{ bentuk: 'kapsul', isi: 'Karya saya' }, { bentuk: 'karya', judul: 'Antrean', robot: '2', tahun: '2026', gambar: 'QUJD', password: 'bocor-1', username: 'bocor-2' }], 'bawaan'], a);
+  assert.equal(r.ok, true);
+  assert.deepEqual(s.panggil('daftarKarya').data, [{ bentuk: 'karya', judul: 'Antrean', tahun: '2026', robot: '2', gambar: 'QUJD' }]);
+  assert.deepEqual(s.panggil('daftarKonten').data, { portfolio: [{ bentuk: 'kapsul', isi: 'Karya saya' }] });
+  assert.doesNotMatch(JSON.stringify(s.baris('KONTEN')), /bocor/);
+});
+
+test('setup menetapkan admin sekali saja, dari akun tertua', () => {
+  const s = buatServer(); s.gas.setup(); s.gas.bukaPendaftaran();
+  for (const u of ['pertama', 'kedua']) s.panggil('daftar', [u, SALT, 600000, KUNCI(u)]);
+  s.gas.setup(); assert.equal(s.panggil('login', ['pertama', KUNCI('pertama')]).data.admin, true);
+  assert.equal('admin' in s.panggil('login', ['kedua', KUNCI('kedua')]).data, false);
+});

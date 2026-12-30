@@ -77,14 +77,11 @@ test('portfolio: data tambahan terbaca, item lain tidak berubah bentuk', () => {
   assert.deepEqual(app.saringItem(d, { cari: 'laravel' }).map((i) => i.id), ['a']);
 });
 
-test('portfolio publik: hanya item Portfolio, tanpa bidang rahasia', () => {
-  const isi = [
-    app.rapikan({ judul: 'Antrean', jenis: 'portfolio', password: 'bocor-1', url: 'contoh.id', tahun: '2026', robot: '2' }),
-    app.rapikan({ judul: 'Email kantor', jenis: 'login', username: 'budi', password: 'bocor-2' }),
-    app.rapikan({ judul: 'Catatan pribadi', jenis: 'catatan', catatan: 'bocor-3' }),
-  ];
-  const berkas = app.berkasPublik(isi);
-  assert.doesNotMatch(berkas, /bocor|password"|Email kantor|budi/);
-  const hasil = new Function(`${berkas}; return PORTFOLIO_PUBLIK;`)();
-  assert.deepEqual(JSON.parse(JSON.stringify(hasil)), [{ judul: 'Antrean', url: 'contoh.id', tahun: '2026', robot: '2' }]);
+test('fungsi di dalam mulaiTampilan tidak menutupi fungsi luar yang senama', () => {
+  // Pernah terjadi: rapikan() untuk Shoutbox menutupi rapikan() item, sehingga item tidak bisa disimpan maupun dibuka
+  const js = require('node:fs').readFileSync(require('node:path').join(__dirname, '../web/app.js'), 'utf8');
+  const nama = (pola) => [...js.matchAll(pola)].map((m) => m[1]);
+  const luar = new Set(nama(/^(?:async function|function|const|let) (\w+)/gm));
+  assert.ok(luar.has('rapikan'));
+  assert.deepEqual(nama(/^  (?:async function|function|const|let) (\w+)/gm).filter((n) => luar.has(n) && !['ada', 'isi', 'pesan'].includes(n)), []);
 });
