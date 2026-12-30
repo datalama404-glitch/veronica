@@ -1,5 +1,12 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 1.7.1
+
+- Tombol Beranda di portfolio tamu kembali tepat di bawah logo (di 1.7.0 menutupi tulisan VERONICA di layar lebar).
+- Shoutbox: pesan yang baru dikirim langsung terlihat oleh pengirimnya dengan tanda "Menunggu ditinjau". Orang lain tetap baru melihatnya setelah disetujui admin.
+- Daftar pesan pengunjung punya scrollbar sendiri; formulirnya tetap di tempat.
+- `gas/Code.gs` tidak berubah.
+
 ## 2026-12-30: Versi 1.7.0
 
 **`gas/Code.gs` berubah.** Pasang ulang di Apps Script, jalankan `setup` lalu `tetapkanAdmin`, dan deploy versi baru (lihat PANDUAN-DEPLOY.md, bagian E).

@@ -1352,12 +1352,25 @@ function mulaiTampilan() {
     li.append(buat('b', '', nama), buat('time', '', waktu), buat('p', '', pesan));
     return li;
   }
+  /* Pesan sendiri yang belum ditinjau hanya terlihat oleh pengirimnya, di tab ini saja */
+  const RIWAYAT = 'veronica.pesan-saya';
+  const pesanSaya = () => { try { const d = JSON.parse(sessionStorage.getItem(RIWAYAT)); return Array.isArray(d) ? d : []; } catch { return []; } };
+  const simpanPesanSaya = (daftar) => { try { sessionStorage.setItem(RIWAYAT, JSON.stringify(daftar.slice(0, 10))); } catch { /* penyimpanan dimatikan: cukup tidak diingat */ } };
+  const rapikan = (teks) => teks.normalize('NFC').replace(/\s+/g, ' ').trim();
+  let pesanTampil = [];
+  function gambarPesan() {
+    const menunggu = pesanSaya().filter((s) => !pesanTampil.some((p) => p.nama === s.nama && p.pesan === s.pesan));
+    simpanPesanSaya(menunggu);
+    el('daftar-pesan').replaceChildren(...menunggu.map((p) => {
+      const li = barisPesan(p); li.dataset.status = 'tunggu'; li.append(buat('span', 'tanda', 'Menunggu ditinjau, baru terlihat oleh Anda')); return li;
+    }), ...pesanTampil.map(barisPesan));
+    el('status-pesan').textContent = menunggu.length || pesanTampil.length ? '' : 'Belum ada pesan. Jadilah yang pertama.';
+  }
   async function muatPesan() {
     el('status-pesan').textContent = 'Memuat pesan…';
     try {
-      const daftar = await kirim('daftarPesan');
-      el('daftar-pesan').replaceChildren(...daftar.map(barisPesan));
-      el('status-pesan').textContent = daftar.length ? '' : 'Belum ada pesan. Jadilah yang pertama.';
+      pesanTampil = await kirim('daftarPesan');
+      gambarPesan();
     } catch (err) {
       el('status-pesan').textContent = belumAktif(err);
     }
@@ -1378,9 +1391,12 @@ function mulaiTampilan() {
       await new Promise((r) => { setTimeout(r, 3200); });
       await coba();
     }
+    const waktu = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 16);
+    simpanPesanSaya([{ nama: rapikan(isi.nama), pesan: rapikan(isi.pesan), waktu }, ...pesanSaya()]);
+    gambarPesan(); el('daftar-pesan').scrollTop = 0;
     el('pesan-isi').value = '';
     el('pesan-sisa').textContent = 'Maksimal 280 karakter. Tanpa tautan, email, atau nomor telepon.';
-    berhasil.textContent = 'Terkirim. Pesan Anda tampil setelah ditinjau.';
+    berhasil.textContent = 'Terkirim. Orang lain bisa melihatnya setelah ditinjau admin.';
   });
 
   async function muatModerasi() {

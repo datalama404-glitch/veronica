@@ -604,7 +604,7 @@ body:has(.bilah:not([hidden])) { display: flex; flex-direction: column; }
   .ruang-kapal { height: calc(var(--s) * 496); }
   .landasan { left: calc(50% - var(--s) * 260); top: calc(var(--s) * -20); width: calc(var(--s) * 520); }
   .ruang-kapal .kapal { left: calc(50% - var(--s) * 260); top: calc(var(--s) * -25); width: calc(var(--s) * 520); height: calc(var(--s) * 520); }
-  .balik { height: 52px; margin: 0; zoom: var(--z); }
+  .ruang > .balik { height: 52px; margin: 0; zoom: var(--z); }
   .balik .tab-beranda { top: -48px; } /* tepat di bawah lengkungan logo */
   .pelat { top: 26px; font-size: 1rem; zoom: var(--z); }
   .pelat b { font-size: 1.875rem; }
@@ -658,12 +658,18 @@ body.tamu .bilah .tombol-musik { margin-left: auto; }
 .papan b { font: 600 1.0625rem var(--teknik); }
 .papan time { margin-left: 10px; font-size: .8125rem; color: var(--redup); }
 .papan p { margin: 2px 0 0; }
+.papan .tanda { display: inline-block; margin-top: 6px; padding: 1px 8px; font-size: .8125rem; color: #ffd9a0; border: 1px solid rgb(255 190 100 / .55); }
+/* Papan pesan pengunjung bergulir sendiri, formulirnya tetap di tempat */
+#daftar-pesan { align-content: start; scrollbar-width: thin; scrollbar-color: #5f94c8 transparent; max-height: 320px; padding-right: 6px; overflow-y: auto; }
+#daftar-pesan:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .papan .aksi { margin-top: 8px; }
 .papan .aksi button { height: 40px; }
 #form-pesan .berhasil { margin: 0; color: #a9ecbd; }
 #form-pesan .utama { margin-top: 12px; }
 #form-pesan :is(input, textarea) { width: 100%; max-width: none; }
-@media (min-width: 1100px) { .dua { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; } .dua h2 { margin-top: 0; } }
+@media (min-width: 1100px) { .dua { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; } .dua h2 { margin-top: 0; }
+  /* Setinggi formulir, berapa pun banyaknya pesan */
+  .dua > section { display: flex; flex-direction: column; height: 0; min-height: 100%; } #daftar-pesan { flex: 0 1 auto; min-height: 0; max-height: none; } }
 .isi.beranda { position: relative; max-width: none; padding: 0; overflow: clip visible; }
 .langit { position: fixed; z-index: -1; inset: 0; overflow: clip; }
 .langit::before { content: ""; position: absolute; inset: -2% -3%; background: url(langit.webp) 50% 72% / cover; }
