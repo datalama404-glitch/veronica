@@ -1,5 +1,11 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 1.11.0
+
+- Gambar portfolio bisa diklik untuk dilihat besar dalam bingkai robot, oleh pengunjung maupun setelah login. Tutup dengan tombol, Esc, atau klik di luar gambar.
+- Di layar kecil ada tombol "Dekatkan" untuk melihat detail gambar pada ukuran aslinya, lalu digeser.
+- `gas/Code.gs` tidak berubah.
+
 ## 2026-12-30: Versi 1.10.0
 
 - Portfolio admin bisa langsung tampil ke pengunjung tanpa login: ada toggle "Public" di formulir item (nyala untuk portfolio baru) dan di panel robot. Yang public bertanda di daftar.

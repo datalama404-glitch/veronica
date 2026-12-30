@@ -797,6 +797,41 @@ dialog::backdrop { background: rgb(1 10 28 / .75); }
 dialog h2 { margin: 0 0 8px; font-size: 1.25rem; }
 dialog p { overflow-wrap: anywhere; }
 
+/* Gambar portfolio ukuran besar, dijepit bingkai robot. --w: lebar asli, --r: lebar dibagi tinggi */
+.pf-lihat { position: relative; display: block; width: 100%; padding: 0; color: #fff; background: none; border: 0; cursor: zoom-in; }
+.pf-lihat:has(#pf-gambar[hidden]) { display: none; }
+#pf-gambar { display: block; }
+.pf-lihat span { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 5px 10px; font: 600 .875rem/1.2 var(--teknik); background: rgb(3 27 69 / .88); box-shadow: 0 0 0 1px rgb(169 216 248 / .5); transition: background-color .2s; }
+.pf-lihat:is(:hover, :focus-visible) span { background: #c0121f; }
+#dialog-gambar { --t: 72px; --isi: calc(var(--t) * .42); width: fit-content; max-width: none; max-height: none; min-width: min(420px, 100vw - 24px); padding: var(--isi); overflow: visible; border-image: none; }
+#dialog-gambar::before { content: ""; position: absolute; z-index: 1; inset: 0; border: var(--t) solid transparent; border-image: url(bingkai-robot.svg) 80; pointer-events: none; }
+#dialog-gambar::after { content: ""; position: absolute; z-index: -1; inset: calc(var(--t) * .25); background: #031b45; }
+#dialog-gambar::backdrop { background: rgb(1 8 24 / .88); }
+.lb-gulir { --kaki: 116px; --lebar: min(var(--w) * 2px, 100vw - 24px - var(--isi) * 2, (100dvh - var(--kaki) - var(--isi) * 2) * var(--r)); width: var(--lebar); aspect-ratio: var(--r); margin: 0 auto; overflow: hidden; background: #010610; scrollbar-width: thin; scrollbar-color: #5f94c8 transparent; }
+#gambar-besar { display: block; width: 100%; height: auto; }
+.lb-gulir.bisa { cursor: zoom-in; }
+.lb-gulir.dekat { overflow: auto; overscroll-behavior: contain; cursor: zoom-out; }
+.lb-gulir.dekat #gambar-besar { width: calc(var(--w) * 1px); }
+#dialog-gambar footer { width: 0; min-width: 100%; position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 12px; padding: 0 calc(var(--t) * .34) 4px; }
+#dialog-gambar h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dialog-gambar footer button { flex: none; width: auto; margin: 0; padding: 0 18px; }
+.lb-mata, .lb-capit { position: absolute; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 5px rgb(0 8 26 / .6)); }
+.lb-mata { left: calc(50% - var(--t) * 1.1); top: calc(var(--t) * -.16); width: calc(var(--t) * 2.2); }
+.lb-inti { filter: drop-shadow(0 0 5px #5cc3ff); }
+.lb-capit { left: calc(var(--t) * -.02); top: calc(50% - var(--t) * .8); height: calc(var(--t) * 1.6); }
+.lb-capit.kanan { left: auto; right: calc(var(--t) * -.02); transform: scaleX(-1); }
+@media (max-width: 760px), (max-height: 480px) { #dialog-gambar { --t: 48px; } }
+@media (max-height: 480px) { .lb-gulir { --kaki: 82px; } #dialog-gambar footer { margin-top: 6px; } }
+@media (max-width: 520px) { .lb-gulir { --kaki: 170px; } #dialog-gambar footer { flex-wrap: wrap; justify-content: flex-end; } #dialog-gambar h2 { flex-basis: 100%; } } /* judul di baris sendiri */
+@media (prefers-reduced-motion: no-preference) {
+  #dialog-gambar[open] { animation: jepit .32s cubic-bezier(.2, .8, .3, 1.15); }
+  #dialog-gambar[open]::backdrop { animation: muncul .25s; }
+  #dialog-gambar[open] .lb-capit { animation: capit .3s .16s cubic-bezier(.3, .7, .3, 1.4) backwards; }
+  .lb-inti { animation: kedip 1.4s ease-in-out infinite alternate; }
+  @keyframes jepit { from { opacity: 0; transform: scale(.86); } }
+  @keyframes capit { from { translate: 0 -40px; opacity: 0; } }
+}
+
 .info { position: fixed; left: 50%; bottom: 20px; z-index: 2; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); transform: translateX(-50%); pointer-events: none; }
 .info p { padding: 10px 16px; color: #03204f; background: var(--terang); border-radius: 3px; }
 .info p:empty { display: none; }

@@ -797,6 +797,7 @@ function mulaiTampilan() {
     el('pf-geser').hidden = punya.length < 2;
     el('pf-nomor').textContent = `${urutanPortfolio + 1} dari ${punya.length}`;
     el('pf-gambar').setAttribute('aria-label', isi ? `Gambar ${isi.judul}` : '');
+    el('pf-lihat').setAttribute('aria-label', isi ? `Perbesar gambar ${isi.judul}` : '');
     gambarKe(el('pf-gambar'), isi?.gambar || '');
   }
 
@@ -809,6 +810,7 @@ function mulaiTampilan() {
     el('pf-data').replaceChildren();
     el('pf-buka').removeAttribute('href');
     el('pf-gambar').width = 0;
+    tutupDialog(el('dialog-gambar'));
   }
   function tutupPortfolio(langsung = false) {
     if (!robotDibuka) { if (langsung) kosongkanPanel(); return; } // mungkin sedang tergulung
@@ -834,6 +836,41 @@ function mulaiTampilan() {
   el('isi-portfolio').addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupPortfolio(); });
   el('pf-lanjut').addEventListener('click', () => { urutanPortfolio++; isiPanelPortfolio(); });
   el('pf-ubah').addEventListener('click', () => bukaForm(milikRobot(robotDibuka)[urutanPortfolio] || null, robotDibuka));
+
+  /* --- Gambar portfolio dalam ukuran besar --- */
+
+  const besar = el('gambar-besar'); const gulir = el('gambar-gulir');
+  /** x, y: titik yang ditekan (0 sampai 1), supaya bagian itu yang terlihat setelah didekatkan */
+  function dekatkan(dekat, x = 0.5, y = 0.5) {
+    gulir.classList.remove('dekat');
+    const bisa = besar.width > gulir.clientWidth * 1.2; // didekatkan hanya kalau memang ada detail yang belum terlihat
+    gulir.classList.toggle('bisa', bisa);
+    gulir.classList.toggle('dekat', bisa && dekat);
+    gulir.scrollTo(besar.clientWidth * x - gulir.clientWidth / 2, besar.clientHeight * y - gulir.clientHeight / 2);
+    el('gambar-dekat').hidden = !bisa;
+    el('gambar-dekat').textContent = bisa && dekat ? 'Pas layar' : 'Dekatkan';
+  }
+  el('pf-lihat').addEventListener('click', () => {
+    const asal = el('pf-gambar');
+    if (asal.hidden || !asal.width) return;
+    besar.width = asal.width;
+    besar.height = asal.height;
+    besar.getContext('2d').drawImage(asal, 0, 0);
+    besar.setAttribute('aria-label', asal.getAttribute('aria-label'));
+    gulir.style.setProperty('--w', asal.width);
+    gulir.style.setProperty('--r', asal.width / asal.height);
+    el('gambar-nama').textContent = el('pf-judul').textContent;
+    el('dialog-gambar').showModal();
+    dekatkan(false);
+    el('gambar-tutup').focus({ focusVisible: false });
+  });
+  const sedangDekat = () => gulir.classList.contains('dekat');
+  besar.addEventListener('click', (e) => dekatkan(!sedangDekat(), e.offsetX / besar.clientWidth, e.offsetY / besar.clientHeight));
+  el('gambar-dekat').addEventListener('click', () => dekatkan(!sedangDekat()));
+  el('gambar-tutup').addEventListener('click', () => tutupDialog(el('dialog-gambar')));
+  el('dialog-gambar').addEventListener('click', (e) => { if (e.target === e.currentTarget) tutupDialog(e.currentTarget); }); // di luar gambar
+  el('dialog-gambar').addEventListener('close', () => { besar.width = 0; el('gambar-nama').textContent = ''; });
+  addEventListener('resize', () => { if (el('dialog-gambar').open) dekatkan(false); });
 
   /* --- Form item --- */
 
