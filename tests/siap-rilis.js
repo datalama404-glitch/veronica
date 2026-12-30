@@ -24,7 +24,9 @@ function periksa({ html, js, css, berkasGit }) {
     if (!csp.split(/;\s*/).includes(wajib)) salah.push(`CSP kehilangan: ${wajib}`);
   }
   if (/<script(?![^>]*\ssrc=)|<style|\sstyle=|\son\w+=/i.test(html)) salah.push('index.html memuat script atau style inline.');
-  if (/(src|href)="(https?:)?\/\//i.test(html) || /url\(\s*['"]?(https?:)?\/\//i.test(css)) {
+  // Tautan <a> boleh ke situs lain, asalkan tidak membocorkan alamat asal
+  if ((html.match(/<a\b[^>]*href="(https?:)?\/\/[^>]*>/gi) || []).some((a) => !/rel="noopener noreferrer"/.test(a))) salah.push('Tautan keluar tanpa rel="noopener noreferrer".');
+  if (/<(?!a\b)[^>]*\s(src|href)="(https?:)?\/\//i.test(html) || /url\(\s*['"]?(https?:)?\/\//i.test(css)) {
     salah.push('Ada file yang diambil dari situs lain.');
   }
   for (const f of berkasGit) if (/(^|\/)Config\.gs$/i.test(f)) salah.push(`${f} berisi rahasia dan tidak boleh ada di git.`);
@@ -36,7 +38,7 @@ if (require.main === module) {
   try {
     berkasGit = execFileSync('git', ['ls-files'], { cwd: AKAR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n');
   } catch { /* belum menjadi repo git */ }
-  const salah = periksa({ html: baca('web/index.html'), js: baca('web/app.js') + baca('web/cahaya.js') + baca('web/robot.js') + baca('web/kapal3d.js') + baca('web/galeri.js') + baca('web/sistem.js') + baca('web/suara.js'), css: baca('web/style.css'), berkasGit });
+  const salah = periksa({ html: baca('web/index.html'), js: baca('web/app.js') + baca('web/muat.js') + baca('web/cahaya.js') + baca('web/robot.js') + baca('web/kapal3d.js') + baca('web/galeri.js') + baca('web/beranda.js') + baca('web/portfolio-publik.js') + baca('web/sistem.js') + baca('web/suara.js'), css: baca('web/style.css'), berkasGit });
   for (const s of salah) console.error(`BELUM SIAP: ${s}`);
   if (!salah.length) console.log('Siap dipublikasikan.');
   process.exitCode = salah.length ? 1 : 0;

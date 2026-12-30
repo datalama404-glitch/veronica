@@ -9,7 +9,8 @@ const KAPAL3D = (() => {
   const ABU = [0.20, 0.21, 0.25]; const GELAP = [0.06, 0.066, 0.088];
   const BIRU = [0.25, 0.62, 1]; const PIJAR = [0.8, 0.95, 1];
   const DATA = 12; // angka per titik: posisi 3, arah 3, warna 3, jenis (0 biasa, 1 menyala, 2 api, -1 garis), arah modul, ruas
-  // Ruas yang bisa bergerak sendiri
+  // Ruas yang bisa bergerak sendiri. 5 ke atas: bagian robot lain, digerakkan matriks (robot.js)
+  const RUAS_ROBOT = 5; const BAGIAN = 16;
   const INTI = 0; const RUAS_HIDUNG = 1; const RUAS_DADA = 2; const RUAS_KAKI = 3; const RUAS_PENDORONG = 4;
 
   /** Tanpa rancangan: VERONICA. Dengan rancangan (robot.js): robot lain, dibuat dengan alat yang sama. */
@@ -246,7 +247,8 @@ const KAPAL3D = (() => {
       pindah = lama ? { m: m.map((k) => lurus(k, false)), t: lurus(t, true) } : { m, t };
       isi(); pindah = lama;
     };
-    if (rancang) rancang({ segitiga, kulit, kotak, tabung, pada, acak, titikApi: (p, n, u, lapisan) => api.push(...ubah(p), ...ubah(n, false), u, lapisan, 0, 2, ...letak()) });
+    const bagian = (no, isi) => { const lama = ruasKini; ruasKini = RUAS_ROBOT + no; isi(); ruasKini = lama; };
+    if (rancang) rancang({ bagian, segitiga, kulit, kotak, tabung, pada, acak, titikApi: (p, n, u, lapisan) => api.push(...ubah(p), ...ubah(n, false), u, lapisan, 0, 2, ...letak()) });
     else for (let i = 0; i < 4; i++) {
       sudut = i * Math.PI / 2; modul();
       sudut += Math.PI / 4; ruasKini = RUAS_PENDORONG; pendorong(); semburan();
@@ -282,14 +284,76 @@ const KAPAL3D = (() => {
       const l = Math.hypot(...s) || 1;
       for (let q = 0; q < 3; q++) bidang[i + 3 + q] = s[q] / l;
     }
-    return { bidang: new Float32Array(bidang), garis: new Float32Array(garis), api: new Float32Array(api) };
+    return { bidang: new Float32Array(bidang), garis: new Float32Array(garis), api: new Float32Array(api), tepi: tepiHalus(bidang, temu) };
+  }
+
+  /* Tepi membulat: untuk tiap titik disimpan arah rata-rata semua bidang di titik itu, dan jaraknya ke tiga sisi segitiganya.
+     Shader membelokkan arah permukaan di dekat tepi tajam, sehingga tepinya menangkap cahaya seperti pelat yang ditumpulkan.
+     12 byte per titik: arah 4 x Int8, jarak 4 x Uint16 (65535 = 16 meter atau bukan tepi tajam). */
+  function tepiHalus(bidang, temu) {
+    const titik = bidang.length / DATA; const n = titik / 3; const datar = new Float32Array(titik); const luas = new Float32Array(n);
+    const no = new Int32Array(titik); let urut = 0;
+    for (const t of temu.values()) { for (const i of t) no[i / DATA] = urut; urut++; }
+    const v = (i, k) => bidang[i * DATA + k];
+    for (let s = 0; s < n; s++) {
+      const a = s * 3; const u = [0, 1, 2].map((k) => v(a + 1, k) - v(a, k)); const w = [0, 1, 2].map((k) => v(a + 2, k) - v(a, k));
+      const m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = Math.hypot(...m) || 1;
+      luas[s] = l; for (let k = 0; k < 3; k++) datar[a + k] = m[k] / l;
+    }
+    const sisi = new Map(); const kunciSisi = (a, b) => (a < b ? a * urut + b : b * urut + a);
+    for (let s = 0; s < n; s++) for (let k = 0; k < 3; k++) { const q = kunciSisi(no[s * 3 + (k + 1) % 3], no[s * 3 + (k + 2) % 3]); if (sisi.has(q)) sisi.get(q).push(s); else sisi.set(q, [s]); }
+    const isi = new ArrayBuffer(titik * 12); const arah = new Int8Array(isi); const jarak = new Uint16Array(isi);
+    for (const t of temu.values()) {
+      const beda = [];
+      for (const i of t) { const a = Math.floor(i / DATA / 3) * 3; const m = [datar[a], datar[a + 1], datar[a + 2]]; if (!beda.some((b) => b[0] * m[0] + b[1] * m[1] + b[2] * m[2] > 0.985)) beda.push(m); }
+      const r = [0, 1, 2].map((k) => beda.reduce((j, m) => j + m[k], 0)); const l = Math.hypot(...r);
+      for (const i of t) for (let k = 0; k < 3; k++) arah[i / DATA * 12 + k] = Math.round((l > 0.05 ? r[k] / l : bidang[i + 3 + k]) * 127);
+    }
+    for (let s = 0; s < n; s++) for (let k = 0; k < 3; k++) {
+      const [a, b] = [s * 3 + (k + 1) % 3, s * 3 + (k + 2) % 3]; const m = datar.subarray(s * 3, s * 3 + 3);
+      const tajam = sisi.get(kunciSisi(no[a], no[b])).some((q) => q !== s && datar[q * 3] * m[0] + datar[q * 3 + 1] * m[1] + datar[q * 3 + 2] * m[2] < 0.76);
+      const panjang = Math.hypot(v(a, 0) - v(b, 0), v(a, 1) - v(b, 1), v(a, 2) - v(b, 2)) || 1;
+      for (let j = 0; j < 3; j++) jarak[(s * 3 + j) * 6 + 2 + k] = tajam ? (j === k ? Math.min(65535, luas[s] / panjang / 16 * 65535) : 0) : 65535;
+    }
+    return new Uint8Array(isi);
   }
 
   /* ---- Penggambar ---- */
-  const VERTEKS = `attribute vec3 p; attribute vec3 n; attribute vec4 w; attribute vec2 g; attribute vec2 k; uniform mat3 r;
+  const VERTEKS = `attribute vec3 p; attribute vec3 n; attribute vec4 w; attribute vec2 g; attribute vec2 k; attribute vec4 e; attribute vec3 j; uniform mat3 r;
+    uniform vec4 gerak[64]; // letak tiap bagian robot yang bergerak sendiri: 16 matriks, atau 8 tentakel
+    uniform vec4 cerai[4]; // VERONICA: tiap modul bisa terbang sendiri. xyz geserannya di layar (meter), w pengecilannya
+    uniform float jatuh; // 1 saat menggambar bayangan yang jatuh di kartu
+    /* Tentakel (ruas 40 ke atas): dibangun lurus sepanjang -y, 0 sampai -9, lalu dilengkungkan mengikuti kurva halus
+       lewat delapan titik kendali. w tiap titik: arah samping di titik itu, sudah dihitung robot.js; w terakhir: puntiran.
+       Jangan pakai perulangan di sini: kompilasi pertamanya pernah hampir satu menit di Windows. */
+    vec3 lP; mat3 lM;
+    void lentur() {
+      float t = clamp(-p.y / 9., 0., 1.) * 7.; float k = min(floor(t), 6.); float f = t - k; float b = floor(g.y - 39.5) * 8.;
+      vec4 k1 = gerak[int(b + k + .5)]; vec3 c = k1.xyz; vec3 d = gerak[int(b + k + 1.5)].xyz;
+      vec3 a = gerak[int(b + max(k - 1., 0.) + .5)].xyz; vec3 e = gerak[int(b + min(k + 2., 7.) + .5)].xyz;
+      if (k < .5) a = 2. * c - d;
+      if (k > 5.5) e = 2. * d - c;
+      vec3 T = normalize(d - a); vec3 U = normalize(cross(T, abs(T.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.)));
+      vec3 W = U * cos(k1.w) + cross(T, U) * sin(k1.w); float v = 1. - f;
+      vec3 B = normalize(-v * v * a + (3. * f * f - 4. * f) * c + (-3. * f * f + 2. * f + 1.) * d + f * f * e);
+      W -= (dot(W, B) / max(1. + dot(T, B), .02)) * (T + B); T = B;
+      float f2 = f * f; float f3 = f2 * f;
+      lP = (v * v * v * a + (3. * f3 - 6. * f2 + 4.) * c + (-3. * f3 + 3. * f2 + 3. * f + 1.) * d + f3 * e) / 6.;
+      float puntir = gerak[int(b + 7.5)].w * smoothstep(0., .28, t / 7.); W = normalize(W);
+      W = W * cos(puntir) + cross(T, W) * sin(puntir); lM = mat3(cross(-T, W), -T, W);
+    }
+    uniform vec4 sendi; // hidung, kaki, modul, jarak mekar. KRAKEN: putar, angguk, miring kepala, rahang
+    vec3 kepala(vec3 v, float titik) { // ruas 30: kepala, 31: rahang; sudutnya di sendi
+      vec3 q = sendi.xyz; float r = sendi.w;
+      if (g.y > 30.5) { vec3 o = vec3(0., 3.45, .7) * titik; v -= o; float c = cos(r); float s = sin(r); v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c) + o; }
+      vec3 o = vec3(0., 2.7, 0.) * titik; v -= o; vec3 c = cos(q); vec3 s = sin(q);
+      v = vec3(v.x * c.z - v.y * s.z, v.x * s.z + v.y * c.z, v.z);
+      v = vec3(v.x, v.y * c.y - v.z * s.y, v.y * s.y + v.z * c.y);
+      return vec3(v.x * c.x + v.z * s.x, v.y, v.z * c.x - v.x * s.x) + o;
+    }
+    varying vec3 vE; varying vec3 vD; // arah rata-rata di tepi, dan jarak ke ketiga sisi segitiga
     uniform float bayang; // 1 saat menggambar dari arah lampu, untuk peta bayangan
     varying vec2 vK; varying vec2 vU; // terbukanya titik ini terhadap cahaya, dan letak tekstur
-    uniform vec4 sendi; // hidung, kaki, modul, jarak mekar
     uniform vec2 lepas; // jarak pendorong, puntiran
     uniform vec2 s; uniform vec2 o;
     uniform float turun; // geser tegak, supaya semua bentuk berdiri di dalam cincin
@@ -297,7 +361,7 @@ const KAPAL3D = (() => {
     varying vec2 vG;
     uniform float waktu; uniform float api; // api: panjang semburan
     varying float vT;
-    varying vec3 vN; varying vec3 vM; varying vec3 vP; varying vec3 vL; varying vec4 vW;
+    varying vec3 vN; varying vec4 vP; varying vec3 vL; varying vec4 vW; // vP.w: menghadap inti
     // Tekuk pada sumbu mendatar modul di titik (y, z). a > 0: ujung bawah membuka ke luar
     void tekuk(inout vec3 v, vec2 poros, float a) {
       vec2 d = v.yz - poros; float c = cos(a); float s = sin(a);
@@ -305,6 +369,10 @@ const KAPAL3D = (() => {
     }
     vec3 bentuk(vec3 v, float titik) { // titik: 1 untuk posisi, 0 untuk arah
       if (g.y < .5) return v;
+      if (g.y > 39.5) return titik > .5 ? lP + lM * vec3(v.x, 0., v.z) : lM * v;
+      if (g.y > 29.5) return kepala(v, titik);
+      if (g.y > 28.5) return v; // badan KRAKEN
+      if (g.y > 4.5) { int m = int(g.y - 4.5) * 4; return gerak[m].xyz * v.x + gerak[m + 1].xyz * v.y + gerak[m + 2].xyz * v.z + gerak[m + 3].xyz * titik; }
       float a = g.x * .7853982; float c = cos(a); float s = sin(a);
       v = vec3(v.x * c - v.z * s, v.y, v.z * c + v.x * s);
       if (g.y > 3.5) { tekuk(v, vec2(1., 1.6) * titik, sendi.z * .3); v.z += lepas.x * titik; a -= lepas.y; }
@@ -317,6 +385,7 @@ const KAPAL3D = (() => {
       return vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s);
     }
     void main() {
+      if (g.y > 39.5) lentur();
       vec3 v = p;
       if (w.a > 1.5) {
         float u = w.r; float f = waktu + g.x * 1.7; // tiap knalpot berkedip sendiri
@@ -327,27 +396,34 @@ const KAPAL3D = (() => {
         v.xz += vec2(sin(jauh * 2.1 - f * 19.), cos(jauh * 2.6 - f * 16.)) * .10 * u;
       }
       vec3 q = r * bentuk(v, 1.); vL = q; vN = r * bentuk(n, 0.); vT = 1.; q.y -= turun;
-      if (lantai < 0.) { q.y = 2. * lantai - q.y; vT = .5 * pow(clamp(1. - (lantai - q.y) / 3.6, 0., 1.), 1.4); } vM = n; vP = p; vW = w; vG = g;
+      if (lantai < 0.) { q.y = 2. * lantai - q.y; vT = .5 * pow(clamp(1. - (lantai - q.y) / 3.6, 0., 1.), 1.4); } vP = vec4(g.y > 39.5 ? vec3(lP.x, max(lP.y, -8.5), lP.z) : p, 0.); vW = w; vG = g; vE = r * bentuk(e.xyz, 0.); vD = j;
+      if (g.y < 4.5) vP.w = max(dot(n, -normalize(vec3(p.x, 0., p.z) + 1e-4)), 0.) * (1. - smoothstep(1.4, 4.4, length(p.xz)));
       // Cahaya celah dihitung saat kapal tertutup; saat modul mekar, halangan dari bagian lain berkurang
-      vK = vec2(k.x, mix(k.y, 1., clamp(abs(sendi.z) * 1.6 + sendi.w * .25 + lepas.x * .2, 0., .75)));
+      vK = vec2(k.x, mix(k.y, 1., clamp(abs(sendi.z) * 1.6 + sendi.w * .25 + lepas.x * .2, 0., .75) * step(g.y, 4.5)));
       float ua = g.x * .7853982; vU = vec2(p.x * cos(ua) - p.z * sin(ua) + .6 * (p.z * cos(ua) + p.x * sin(ua)), p.y);
+      if (g.y > .5 && g.y < 4.5) { // pusat modul tetap, ukurannya mengecil, lalu digeser
+        vec4 m = cerai[int(g.x * .5 + .01)]; float am = floor(g.x * .5 + .01) * 1.5707963; vec3 pm = r * vec3(sin(am) * 4.3, -.4, cos(am) * 4.3); pm.y -= turun;
+        q = mix(q, pm, m.w) + m.xyz;
+      }
+      if (jatuh > .5) { q.xy += vec2(.34, -.46) * max(q.z, 0.); q.z = 0.; }
       float d = 1. - q.z / 34.;
       gl_Position = vec4(q.xy * s + o * d, -q.z / 12. * d, d);
       if (bayang > .5) gl_Position = vec4(vL.x * .8087 + vL.z * .5882, dot(vL, vec3(.3411, .8161, -.4690)), dot(vL, vec3(.48, -.58, -.66)) * .75, 10.5);
     }`;
   // batas: di atasnya kapal sudah berwarna, di bawahnya masih cetak biru
   const FRAGMEN = `#extension GL_OES_standard_derivatives : enable
-    precision highp float; varying vec2 vK; varying vec2 vU; uniform sampler2D peta; uniform sampler2D tekstur; uniform float adaBayang; uniform vec4 petak; uniform float batas; uniform float pilih; uniform vec2 sorot; uniform vec2 saja; varying vec2 vG; uniform float waktu; uniform float merah; uniform float kuat; varying float vT; varying vec3 vN; varying vec3 vM; varying vec3 vP; varying vec3 vL; varying vec4 vW;
+    precision highp float; varying vec2 vK; varying vec2 vU; uniform sampler2D peta; uniform sampler2D tekstur; uniform float adaBayang; uniform vec4 petak; uniform float batas; uniform float pilih; uniform vec2 sorot; uniform vec2 saja; varying vec2 vG; uniform float waktu; uniform float merah; uniform float kuat; varying float vT; varying vec3 vN; varying vec4 vP; varying vec3 vL; varying vec4 vW; varying vec3 vE; varying vec3 vD;
     uniform float api;
     // Studio foto buatan yang dipantulkan permukaan: lampu kotak kiri atas, lampu panjang di atas dan kanan, cincin merah di lantai
     vec3 studio(vec3 d, float kasar) {
       float l = kasar * .55;
-      vec3 e = mix(vec3(.010, .013, .026), vec3(.26, .31, .42), smoothstep(-.25, 1., d.y));
-      e += vec3(2.0, 1.94, 1.84) * smoothstep(.86 - l * .7, .93 + l * .2, dot(d, normalize(vec3(-.62, .52, .58)))) * (1. - kasar * .55);
+      // Langit di atas, cakrawala terang, lantai gelap: pembagian ini yang membuat logam terlihat halus
+      vec3 e = mix(vec3(.012, .015, .028), vec3(.20, .25, .36), smoothstep(-.05 - l, .9, d.y));
+      e += vec3(.95, .98, 1.08) * smoothstep(-.10 - l * .5, .10 + l * .3, d.y) * (1. - smoothstep(.12, .46 + l, d.y)) * (1. - kasar * .35) * (.45 + .55 * smoothstep(-.6, .5, -d.x + d.z * .5));
+      e += vec3(3.1, 2.86, 2.48) * smoothstep(.83 - l * .75, .92 + l * .16, dot(d, normalize(vec3(-.62, .50, .60)))) * (1. - kasar * .55); // lampu utama, hangat
       e += vec3(1.5, 1.6, 1.8) * smoothstep(.66 - l * .6, .80 + l * .3, d.y) * (1. - smoothstep(.06, .22 + l * .7, abs(d.x - .22))) * (1. - kasar * .5);
-      e += vec3(.42, .72, 1.35) * smoothstep(.70 - l, .92, dot(d, normalize(vec3(.95, .05, .30)))) * (1. - kasar * .4);
+      e += vec3(.40, .70, 1.35) * smoothstep(.72 - l, .92, dot(d, normalize(vec3(.95, .05, .30)))) * (1. - kasar * .4); // tepi biru di sisi gelap
       e += vec3(1.7, .10, .07) * merah * (1. - smoothstep(-.80, -.22 + l * .3, d.y)) * .42;
-      e += vec3(.10, .13, .20) * (1. - smoothstep(.0, .5, abs(d.y + .12))); // cakrawala
       return e;
     }
     // Bayangan lampu utama: 1 terang, 0 tertutup. Lima contoh supaya tepinya lembut.
@@ -362,7 +438,10 @@ const KAPAL3D = (() => {
       }
       return h * .2;
     }
+    uniform vec4 kartu; // letak kartu di layar (piksel). Yang berada di belakangnya hanya tampak samar
     void main() {
+      bool diKartu = gl_FragCoord.x > kartu.x && gl_FragCoord.y > kartu.y && gl_FragCoord.x < kartu.z && gl_FragCoord.y < kartu.w;
+      if (pilih > 2.5) { if (!diKartu || vL.z < .02) discard; gl_FragColor = vec4(0., .004, .016, 1.) * .62 * exp(-vL.z * .42) * kuat; return; } // bayangan di kartu
       if (pilih > 1.5) { gl_FragColor = vec4(1.); return; } // peta bayangan
       if (saja.y > -.5 && abs(vG.x - saja.x) + abs(vG.y - saja.y) > .1) discard; // hanya satu bagian
       if (saja.y > 1.5 && saja.y < 2.5 && vP.y < -1.5) discard; // lengan bawah dada terpisah dari badannya
@@ -380,7 +459,7 @@ const KAPAL3D = (() => {
       float tepi = exp(-abs(vP.y - batas) * 5.);
       if (vW.a < -.5) {
         vec4 biru = vec4(.86, .95, 1., 1.) * vW.r;
-        vec4 celah = vec4(.010, .010, .016, 1.) * vW.r * .20; // garis sambungan tipis, bukan garis tepi gambar
+        vec4 celah = vec4(.010, .010, .016, 1.) * vW.r * .05; // garis sambungan tipis, bukan garis tepi gambar
         gl_FragColor = mix(biru, celah, jadi);
         return;
       }
@@ -394,34 +473,38 @@ const KAPAL3D = (() => {
         // Logam yang pernah dipakai: noda usapan, goresan halus, butiran
         vec3 bekas = texture2D(tekstur, vU * .13).rgb; float gores = texture2D(tekstur, vU * vec2(.31, .37) + .4).g;
         vec3 v = normalize(vec3(-vL.xy, 34. - vL.z));
-        float kasar = mix(.10, .24, logam) + bekas.r * .20 + (bekas.b - .5) * .05 + gores * .10;
+        float kasar = mix(.08, .19, logam) + bekas.r * .15 + (bekas.b - .5) * .02 + gores * .05;
         #ifdef GL_OES_standard_derivatives
           // Lekukan yang lebih kecil dari satu piksel dihitung sebagai permukaan kasar, supaya kilaunya tidak berkedip
           vec3 nx = dFdx(n); vec3 ny = dFdy(n); kasar = min(sqrt(kasar * kasar + min((dot(nx, nx) + dot(ny, ny)) * .30, .12)), .8);
+          // Tepi membulat: arahnya dibelokkan ke rata-rata bidang yang bertemu, selebar paling sedikit satu setengah piksel
+          float px = length(dFdx(vL)) + length(dFdy(vL)); float lebarTepi = clamp(px * .85, .055, .17);
+          float t = 1. - smoothstep(0., lebarTepi, min(vD.x, min(vD.y, vD.z)) * 16.);
+          vec3 bulat = normalize(vE) * balik;
+          if (t > 0.) { n = normalize(mix(n, bulat, t * .62)); kasar = min(kasar + t * .05, .8); }
         #endif
-        n = normalize(n + vec3((bekas.b - .5) * .012, (gores - .2) * .022, 0.) * (.4 + .6 * logam));
+        n = normalize(n + vec3((bekas.b - .5) * .006, (gores - .2) * .010, 0.) * (.4 + .6 * logam));
         float nv = max(dot(n, v), .02);
-        vec3 k = normalize(vec3(-.48, .58, .66)); float nk = max(dot(n, k), 0.);
+        vec3 k = normalize(vec3(-.48, .58, .66)); float nk = max(dot(n, k), 0.); vec3 hangat = vec3(1.10, 1., .86);
         float sinar = nk > 0. ? terang(vL + n * .05) : 0.;
         // Cahaya celah hasil ray tracing (alat/panggang-cahaya.js). Celah merah ikut memantulkan merah.
         float ao = clamp(vK.x * vK.y * 1.18, 0., 1.); ao = ao * ao * (1.6 - .6 * ao);
         w *= mix(vec3(.62, .58, .56), vec3(1.), smoothstep(.05, .55, ao + bekas.r * .15)); // debu mengumpul di celah
-        w *= .84 + .30 * bekas.r - gores * .10 * logam;
+        w *= .90 + .20 * bekas.r - gores * .05 * logam;
         vec3 celah = max(vec3(ao), ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao);
         float pantul = clamp(pow(nv + ao, exp2(-8. * kasar - 1.)) - 1. + ao, 0., 1.);
         // Cat merah: warna dasar ditambah lapisan pernis. Baja: hampir seluruhnya pantulan.
         vec3 f0 = mix(vec3(.045), min(w * 1.45, vec3(.95)), logam);
         vec3 f = f0 + (1. - f0) * pow(1. - nv, 5.) * (1. - kasar * .6);
-        vec3 c = w * mix(1., .30, logam) * (nk * sinar * 1.85 * mix(ao, 1., .55) + celah * ((n.y * .5 + .5) * .34 + .06));
+        vec3 c = w * mix(1., .30, logam) * (hangat * nk * sinar * 2.05 * mix(ao, 1., .55) + celah * ((n.y * .5 + .5) * .34 + .06));
         vec3 arah = normalize(reflect(-v, n) + vL * .045); float kotak = mix(.50, 1., sinar);
         c += studio(arah, kasar) * f * mix(1.25, 1.32, logam) * pantul * kotak;
         c += studio(arah, .75) * w * .40 * (1. - logam) * celah * kotak; // kilau serbuk logam di bawah pernis
         vec3 h = normalize(k + v); float nh = max(dot(n, h), 0.); float a2 = pow(kasar + .06, 4.);
         float sebar = nh * nh * (a2 - 1.) + 1.;
-        c += f * nk * sinar * min(a2 / (3.14 * sebar * sebar), 9.) * .75;
+        c += hangat * f * nk * sinar * min(a2 / (3.14 * sebar * sebar), 11.) * .85;
         // Cahaya reaktor mengenai sisi yang menghadap inti
-        float dalam = max(dot(normalize(vM), -normalize(vec3(vP.x, 0., vP.z) + 1e-4)), 0.);
-        c += vec3(.05, .20, .70) * dalam * .30 * (1. - smoothstep(1.4, 4.4, jauh));
+        c += vec3(.05, .20, .70) * vP.w * .30;
         // Api knalpot menerangi bagian di sekitarnya, cincin landasan dari bawah
         c += vec3(1., .36, .08) * (w + .05) * min(api, 5.) * (.9 + .1 * sin(waktu * 31.)) * smoothstep(-1.8, -5., vP.y) * (1. - smoothstep(3.2, 5., jauh)) * .42;
         c += vec3(1., .07, .06) * merah * pow(max(-n.y * .85 + .15, 0.), 1.5) * (1. - smoothstep(-6., 0., vL.y)) * (.12 + w.r) * .8;
@@ -433,7 +516,7 @@ const KAPAL3D = (() => {
         w = mix(vec3(cerah), w, 1.10) + mix(vec3(-.008, .006, .022), vec3(.020, .006, -.014), smoothstep(.12, .75, cerah));
       }
       if (abs(vG.x - sorot.x) + abs(vG.y - sorot.y) < .1) w = mix(w, vec3(1., .22, .16), .20 + .5 * pow(1. - abs(n.z), 1.6));
-      gl_FragColor = vec4(mix(cetak, w, jadi) + vec3(.35, .75, 1.) * tepi * .9, 1.) * vT * kuat;
+      gl_FragColor = vec4(mix(cetak, w, jadi) + vec3(.35, .75, 1.) * tepi * .9, 1.) * vT * kuat * (diKartu && vL.z < -.02 ? .16 : 1.);
     }`;
 
   const POSE = { putar: -0.42, angguk: 0.16 };
@@ -446,9 +529,24 @@ const KAPAL3D = (() => {
     catatan: [0.25, 0.75, 0.3, 0, 0.1, 0.2, -0.45, 0.12, 0.95], // kaki mengembang
     favorit: [-0.2, 0.1, 1.3, 0, 0.3, 0, -0.785, 0.95, 0.72], // bintang penuh dengan reaktor terlihat
   };
+  /** Satu langkah gerak pegas menuju bentuk tujuan; tiap sendi kekakuannya berbeda supaya terasa mekanis. true: masih bergerak */
+  const KAKU = [90, 60, 75, 110, 110, 60, 40, 40, 70];
+  function pegas(kini, laju, tuju, dt) {
+    let berubah = false;
+    for (let i = 0; i < 9; i++) {
+      const beda = tuju[i] - kini[i];
+      laju[i] += (beda * KAKU[i] - laju[i] * 2 * Math.sqrt(KAKU[i]) * 0.72) * dt;
+      kini[i] += laju[i] * dt;
+      if (Math.abs(beda) + Math.abs(laju[i]) > 0.002) berubah = true;
+    }
+    return berubah;
+  }
   const NAMA = { semua: 'Siaga', login: 'Robot', portfolio: 'Antena', kartu: 'Modul lepas', catatan: 'Kaki mekar', favorit: 'Bintang' };
   const TURUN = { semua: -0.6, login: 1.7, portfolio: -0.5, kartu: -0.3, catatan: 1.8, favorit: 1.2 };
   const LAMA = 1900; // lama terbang ke panel dan kembali
+  const JEDA = 250; // menunggu efek loading hampir selesai, supaya penerbangannya terlihat
+  let belok = Math.PI / 2; // hidung menunjuk ke arah panel terbentang: ke kanan, atau ke bawah di layar sempit
+  const landai = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
   const tenang = matchMedia('(prefers-reduced-motion: reduce)');
   // Olahan layar penuh: 1 ambil yang menyala, 2 kaburkan, 3 salin apa adanya, 4 tempel pijar
   const OLAH_V = 'attribute vec3 p; varying vec2 u; void main() { u = p.xy * .5 + .5; gl_Position = vec4(p.xy, 0., 1.); }';
@@ -462,6 +560,7 @@ const KAPAL3D = (() => {
         vec2 d = langkah * (lantai.y > 0. ? mix(.5, 2.6, clamp((lantai.x - u.y) * lantai.y, 0., 1.)) : 1.);
         gl_FragColor = texture2D(asal, u) * .227 + (texture2D(asal, u + d * 1.385) + texture2D(asal, u - d * 1.385)) * .316 + (texture2D(asal, u + d * 3.231) + texture2D(asal, u - d * 3.231)) * .0705;
       } else if (cara < 3.5) gl_FragColor = texture2D(asal, u) * smoothstep(0., .09, u.y); // memudar sebelum tepi kanvas
+      else if (cara > 4.5) gl_FragColor = texture2D(asal, u) * langkah.x; // salin dengan bobot, untuk blur gerak
       else { vec3 c = texture2D(asal, u).rgb * .62; gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)) * .5); }
     }`;
 
@@ -598,6 +697,7 @@ const KAPAL3D = (() => {
         gl.shaderSource(s, isi); gl.compileShader(s); gl.attachShader(hasil, s);
       });
       gl.bindAttribLocation(hasil, 0, 'p'); gl.linkProgram(hasil);
+      if (!gl.getProgramParameter(hasil, gl.LINK_STATUS)) console.warn('VERONICA 3D:', gl.getProgramInfoLog(hasil), ...gl.getAttachedShaders(hasil).map((s) => gl.getShaderInfoLog(s)));
       return gl.getProgramParameter(hasil, gl.LINK_STATUS) ? hasil : null;
     };
     const program = susun(VERTEKS, FRAGMEN); const olah = susun(OLAH_V, OLAH_F);
@@ -618,6 +718,12 @@ const KAPAL3D = (() => {
     const cahaya = gl.getAttribLocation(program, 'k');
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, nilaiCahaya(semua.length / DATA), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(cahaya); gl.vertexAttribPointer(cahaya, 2, gl.UNSIGNED_BYTE, true, 0, 0);
+
+    const [tepiE, tepiJ] = ['e', 'j'].map((n) => gl.getAttribLocation(program, n)); const isiTepi = new Uint8Array(semua.length / DATA * 12); isiTepi.set(model.tepi);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, isiTepi, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(tepiE); gl.vertexAttribPointer(tepiE, 4, gl.BYTE, true, 12, 0);
+    gl.enableVertexAttribArray(tepiJ); gl.vertexAttribPointer(tepiJ, 3, gl.UNSIGNED_SHORT, true, 12, 4);
+    const [uGerak, uJatuh, uKartu, uCerai] = ['gerak[0]', 'jatuh', 'kartu', 'cerai[0]'].map((n) => gl.getUniformLocation(program, n));
 
     // Tekstur: 0 peta bayangan, 1 noda logam, 2 bahan olahan layar
     const buatGambar = (unit, l, t, isi = null, format = gl.RGBA, tipe = gl.UNSIGNED_BYTE, saring = gl.LINEAR) => {
@@ -703,7 +809,32 @@ const KAPAL3D = (() => {
       selesaiOlah();
     }
 
-    return { gl, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar };
+    // Blur gerak seperti kamera film: beberapa cuplikan dalam satu gambar dirata-rata. Sekaligus menghaluskan semua tepi.
+    let rekam = null;
+    // kotak: [kiri, bawah, lebar, tinggi] dalam piksel, hanya daerah itu yang dihitung. jumlah 0: menyiapkan tempatnya saja
+    function rekamkan(jumlah, kotak, gambarSatu) {
+      const { width: l, height: t } = kanvas;
+      if (rekam?.l !== l || rekam.t !== t) {
+        if (rekam) for (const b of [rekam.a, rekam.b]) { gl.deleteRenderbuffer(b.dalam); gl.deleteTexture(b.warna); gl.deleteFramebuffer(b); }
+        const [a, b] = [0, 1].map(() => buatBingkai(buatGambar(2, l, t), null, l, t)); rekam = { l, t, a, b };
+      }
+      if (!jumlah) return;
+      const { a, b } = rekam; gl.enable(gl.SCISSOR_TEST); gl.scissor(...kotak);
+      const salin = (asal, tujuan, bobot) => {
+        mulaiOlah(); gl.bindFramebuffer(gl.FRAMEBUFFER, tujuan); gl.bindTexture(gl.TEXTURE_2D, asal);
+        gl.uniform1f(uCara, 5); gl.uniform2f(uLangkah, bobot, 0); gl.drawArrays(gl.TRIANGLES, layarPenuh, 3); selesaiOlah();
+      };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.viewport(0, 0, l, t); gl.clear(gl.COLOR_BUFFER_BIT);
+      for (let i = 0; i < jumlah; i++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, a); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        // Tiap cuplikan bergeser sepersekian piksel
+        gambarSatu(i / jumlah, ((i * 0.5 + 0.25) % 1 - 0.5) * 2 / l, ((i * 0.3819 + 0.2) % 1 - 0.5) * 2 / t);
+        gl.blendFunc(gl.ONE, gl.ONE); salin(a.warna, b, 1 / jumlah); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      }
+      salin(b.warna, null, 1); gl.disable(gl.SCISSOR_TEST);
+    }
+
+    return { gl, uGerak, uJatuh, uKartu, uCerai, rekamkan, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar };
   }
 
   function pasang(gambar) {
@@ -723,7 +854,7 @@ const KAPAL3D = (() => {
     let batas = tenang.matches ? -9 : 9; let tunda = 1.1;
     const diRuang = Boolean(kanvas.closest('.ruang-kapal'));
     let tuju = BENTUK.semua; const kini9 = [...tuju]; const laju9 = tuju.map(() => 0); // bentuk sekarang dan kecepatannya
-    let dekat = 1; let terbangSampai = 0; let semburan = 0; const geser = diRuang ? 0 : -1.7; let turun = geser; let tujuTurun = TURUN.semua;
+    let dekat = 1; let terbangSampai = 0; let semburan = 0; let terbangMulai = -1e9; let guling = 0; const geser = diRuang ? 0 : -1.7; let turun = geser; let tujuTurun = TURUN.semua;
     const lantai = diRuang ? -7.34 : -5.6; // letak cincin landasan, sama dengan di style.css // dekat: 1 saat kapal di atas landasan, 0 saat terbang
     let mati = false; let bingkai = 0; let lama = 0;
     let mutu = 1; let pijar = true; const ukur = { mulai: 0, jumlah: 0, waktu: 0, lambat: 0, sebelum: 0, tetap: false };
@@ -832,7 +963,8 @@ const KAPAL3D = (() => {
 
     function gambarkan() {
       const [a, b, c, d] = [Math.cos(putar), Math.sin(putar), Math.cos(angguk), Math.sin(angguk)];
-      gl.uniformMatrix3fv(uR, false, [a, d * b, -c * b, 0, c, d, b, -d * a, c * a]);
+      const [e, f] = [Math.cos(guling), Math.sin(guling)];
+      gl.uniformMatrix3fv(uR, false, [[a, d * b, -c * b], [0, c, d], [b, -d * a, c * a]].flatMap(([x, y, z]) => [x * e + y * f, y * e - x * f, z]));
       const { width: l, height: t } = kanvas;
       const skala = (diRuang ? Math.min(t, l) / 24.3 : Math.min(t / 19.5, kanvas.parentElement.clientWidth / kanvas.clientWidth * l / 17)) * 2 * kini9[8];
       gl.uniform2f(uS, skala / l, skala / t);
@@ -884,15 +1016,10 @@ const KAPAL3D = (() => {
       const diam = (kini - terakhir) / 1000;
       if (tunda > 0) tunda -= dt; else if (batas > -9) batas -= dt * 9;
       let bergerak = true;
+      // Saat terbang ke panel kapal berguling mendatar, lalu tegak lagi sebelum mendarat
+      const jalan = (kini - terbangMulai) / LAMA; guling = jalan < 1 ? belok * (landai((jalan - 0.08) / 0.25) - landai((jalan - 0.60) / 0.27)) : 0; // nol selama masih menunggu
       // Tiap sendi bergerak seperti pegas; urutannya sedikit berbeda supaya terasa mekanis
-      let berubah = false;
-      for (let i = 0; i < 9; i++) {
-        const kaku = [90, 60, 75, 110, 110, 60, 40, 40, 70][i];
-        const beda = tuju[i] - kini9[i];
-        laju9[i] += (beda * kaku - laju9[i] * 2 * Math.sqrt(kaku) * 0.72) * dt;
-        kini9[i] += laju9[i] * dt;
-        if (Math.abs(beda) + Math.abs(laju9[i]) > 0.002) berubah = true;
-      }
+      let berubah = pegas(kini9, laju9, tuju, dt);
       // Mesin menyala setelah kapal selesai tergambar, dan menyembur panjang saat terbang.
       // Setelah 5 menit tanpa gerakan tinggal nyala kecil, supaya baterai tidak terkuras.
       const istirahat = tenang.matches || diam > 300;
@@ -974,8 +1101,8 @@ const KAPAL3D = (() => {
     const gantiWujud = (detail) => {
       tuju = BENTUK[detail.menu] || BENTUK.semua; tujuTurun = TURUN[detail.menu] ?? TURUN.semua;
       terakhir = performance.now(); pulang = true;
-      if (tenang.matches || detail.diam) { tuju.forEach((v, i) => { kini9[i] = v; laju9[i] = 0; }); putar = tuju[6]; angguk = tuju[7]; laju = 0; turun = tujuTurun; dekat = 1; terbangSampai = 0; }
-      else { laju = 9 * (laju9[0] >= 0 ? 1 : -1); if (diRuang) terbangSampai = performance.now() + LAMA * 0.93; }
+      if (tenang.matches || detail.diam) { tuju.forEach((v, i) => { kini9[i] = v; laju9[i] = 0; }); putar = tuju[6]; angguk = tuju[7]; laju = 0; turun = tujuTurun; dekat = 1; terbangSampai = 0; terbangMulai = -1e9; }
+      else { laju = 9 * (laju9[0] >= 0 ? 1 : -1); if (diRuang) { terbangMulai = performance.now() + JEDA; terbangSampai = terbangMulai + LAMA * 0.93; } }
       if (keterangan) keterangan.textContent = NAMA[detail.menu] || NAMA.semua;
       mulai();
     };
@@ -1017,7 +1144,7 @@ const KAPAL3D = (() => {
   }
 
   /* ---- Pertunjukan saat menu diklik: VERONICA terbang ke panel, berubah bentuk, membuka isinya, lalu kembali ---- */
-  let gerak = []; let giliran = 1;
+  let gerak = [];
   const denyut = (delay) => document.querySelector('.ruang-kapal .denyut i').animate([
     { opacity: 0.9, transform: 'scale(.35)' }, { opacity: 0, transform: 'scale(1.25)' },
   ], { duration: 700, delay, easing: 'cubic-bezier(.2, .6, .3, 1)' });
@@ -1037,45 +1164,41 @@ const KAPAL3D = (() => {
     suara('terbang'); suara('wujud');
     const a = kapal.getBoundingClientRect(); const b = panel.getBoundingClientRect();
     const bawah = Math.min(b.bottom, innerHeight); // panel bisa lebih panjang daripada layar
-    const x = b.left + b.width / 2 - a.left - a.width / 2;
-    const y = (Math.max(b.top, 0) + bawah) / 2 - a.top - a.height / 2;
-    giliran = -giliran;
-    const lengkung = giliran * Math.min(110, Math.abs(x) * 0.25);
-    const di = (px, py, s, r) => `translate(${px}px, ${py}px) scale(${s}) rotate(${r}deg)`;
+    // Kapal berhenti tepat di tepi panel: di sebelah kirinya, atau di atasnya di layar sempit
+    const samping = b.left + b.width / 2 > a.left + a.width * 0.75; belok = samping ? Math.PI / 2 : Math.PI;
+    const x = samping ? b.left - a.width * 0.24 - a.left - a.width / 2 : b.left + b.width / 2 - a.left - a.width / 2;
+    const y = (samping ? (Math.max(b.top, 0) + bawah) / 2 : b.top - a.height * 0.20) - a.top - a.height / 2;
+    const di = (px, py, s) => `translate(${px}px, ${py}px) scale(${s})`;
     gerak.push(kapal.animate([
-      { transform: di(0, 0, 1, 0), easing: 'cubic-bezier(.5, 0, .3, 1)' },
-      { transform: di(x * 0.45, y * 0.45 + lengkung, 1.12, 14 * giliran), offset: 0.17, easing: 'cubic-bezier(.3, 0, .3, 1)' },
-      { transform: di(x, y, 1.25, 0), offset: 0.34, easing: 'linear' },
-      { transform: di(x, y, 1.3, 0), offset: 0.52, easing: 'cubic-bezier(.5, 0, .3, 1)' },
-      { transform: di(x * 0.5, y * 0.5 - lengkung, 1.1, -10 * giliran), offset: 0.78, easing: 'cubic-bezier(.3, 0, .2, 1)' },
-      { transform: di(0, 0, 1, 0) },
-    ], { duration: LAMA }));
+      { transform: di(0, 0, 1), easing: 'cubic-bezier(.45, 0, .55, 1)' },
+      { transform: di(x * 0.35 - 14, y * 0.4 - a.height * 0.10, 0.72), offset: 0.18, easing: 'cubic-bezier(.45, 0, .3, 1)' },
+      { transform: di(x, y, 0.98), offset: 0.37, easing: 'ease-in-out' },
+      { transform: di(x - (samping ? 10 : 0), y - (samping ? 0 : 6), 0.96), offset: 0.60, easing: 'cubic-bezier(.45, 0, .55, 1)' },
+      { transform: di(x * 0.4, y * 0.4 - a.height * 0.12, 0.76), offset: 0.80, easing: 'cubic-bezier(.4, 0, .25, 1)' },
+      { transform: di(0, 0, 1) },
+    ], { duration: LAMA, delay: JEDA }));
     // Landasan meredup saat ditinggal, lalu menyala lagi saat kapal mendarat
     gerak.push(document.querySelector('.ruang-kapal .landasan img').animate([
       { opacity: 1 }, { opacity: 0.5, offset: 0.2 }, { opacity: 0.5, offset: 0.86 }, { opacity: 1 },
-    ], { duration: LAMA }));
-    for (const delay of [0, LAMA * 0.93]) {
+    ], { duration: LAMA, delay: JEDA }));
+    for (const delay of [JEDA, JEDA + LAMA * 0.93]) {
       gerak.push(denyut(delay));
     }
-    // Panel menutup menjadi garis di depan kapal, lalu dibentangkan lagi
-    const tengah = (y + a.top + a.height / 2 - b.top) / b.height * 100;
-    const garis = `inset(${tengah - 0.3}% 0 ${99.7 - tengah}% 0)`;
-    const titik = `inset(${tengah - 0.3}% 50% ${99.7 - tengah}% 50%)`;
+    // Panel tergulung ke arah kapal, lalu terbentang lagi dari kapal
+    const gulung = samping ? 'inset(0 100% 0 0)' : 'inset(0 0 100% 0)';
     gerak.push(panel.animate([
-      { clipPath: 'inset(0)', opacity: 1, easing: 'ease-in' },
-      { clipPath: titik, opacity: 0.4, offset: 0.24 },
-      { clipPath: titik, opacity: 1, offset: 0.5, easing: 'ease-out' },
-      { clipPath: garis, opacity: 1, offset: 0.66, easing: 'cubic-bezier(.2, .7, .2, 1)' },
-      { clipPath: 'inset(0)', opacity: 1 },
-    ], { duration: 1150 }));
+      { clipPath: 'inset(0)', easing: 'cubic-bezier(.5, 0, .8, .5)' },
+      { clipPath: gulung, offset: 0.2 }, { clipPath: gulung, offset: 0.55, easing: 'cubic-bezier(.22, .72, .25, 1)' },
+      { clipPath: 'inset(0)' },
+    ], { duration: 1300, delay: JEDA }));
     // Baris muncul berurutan. Isi baru disembunyikan dulu selama panel menutup.
     [...panel.querySelectorAll('.status, .item')].slice(0, 14).forEach((e, i) => {
       gerak.push(e.animate([{ opacity: 0, transform: 'translateX(-28px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 260, delay: 880 + i * 45, fill: 'backwards', easing: 'ease-out' }));
+        { duration: 260, delay: 900 + JEDA + i * 45, fill: 'backwards', easing: 'ease-out' }));
     });
   });
 
   for (const g of document.querySelectorAll('img.kapal')) pasang(g);
-  // Dipakai bersama oleh galeri.js
-  return { DATA, BENTUK, buatModel, buatMesin, bacaCahaya, modelUtama: () => (model ??= buatModel()), suara };
+  // Dipakai bersama oleh galeri.js dan beranda.js
+  return { DATA, BENTUK, NAMA, TURUN, pegas, BAGIAN, buatModel, buatMesin, bacaCahaya, modelUtama: () => (model ??= buatModel()), suara };
 })();

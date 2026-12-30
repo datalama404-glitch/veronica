@@ -96,6 +96,14 @@ Pakai data contoh dulu. Simpan password asli setelah semuanya lolos, lalu langsu
 
 Jangan pakai **New deployment** saat memperbarui, karena URL-nya akan berubah.
 
+### Naik ke versi 1.7.0 (Shoutbox)
+
+Setelah `Code.gs` ditempel dan disimpan, sebelum deploy versi baru:
+
+1. Di editor Apps Script pilih fungsi `setup`, klik **Run**. Sheet `PESAN` dibuat; data lama tidak berubah.
+2. Pilih fungsi `tetapkanAdmin`, klik **Run**. Akun tertua menjadi admin Shoutbox. Periksa di log bahwa username yang tertulis memang milikmu.
+3. Deploy versi baru seperti di tabel di atas.
+
 ## F. Kalau ada masalah
 
 | Gejala                                     | Penyebab yang paling mungkin                                                                    |

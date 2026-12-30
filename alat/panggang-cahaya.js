@@ -13,11 +13,23 @@ function ambilModel() {
   const awal = s.indexOf('  const MERAH'); const akhir = s.indexOf('  /* ---- Penggambar');
   if (awal < 0 || akhir < 0) throw new Error('Bagian model tidak ditemukan di kapal3d.js');
   const r = fs.readFileSync(path.join(WEB, 'robot.js'), 'utf8');
-  // Veronica dulu, lalu tujuh robot lain
-  return new Function(`${r}; ${s.slice(awal, akhir)}; return ROBOT.RANCANGAN.map((f) => ({ bidang: buatModel(f).bidang, DATA }));`)();
+  // Veronica dulu, tujuh robot lain, pilot, lalu badan kapsul menu
+  return new Function(`${r}; ${s.slice(awal, akhir)}; // Bagian yang bergerak dihitung pada letak diamnya
+    return [...ROBOT.RANCANGAN, ROBOT.pilot, ROBOT.KAPSUL[0]].map((f, i) => {
+      const bidang = buatModel(f).bidang; const T = new Float32Array(256); for (let k = 0; k < 16; k++) T.set(ROBOT.SATU, k * 16);
+      if (i === ROBOT.RANCANGAN.length) ROBOT.gerakPilot(T, ROBOT.SIKAP.berdiri); else if (i > ROBOT.RANCANGAN.length) ROBOT.gerakKapsul(T, 0, 0, 0, 0); else ROBOT.GERAK[i]?.(T, 0, 0, 0);
+      for (let j = 0; j < bidang.length; j += DATA) if (bidang[j + 11] > 28.5) {
+        const [p, n] = ROBOT.lenturkan(T, bidang[j + 11], [...bidang.subarray(j, j + 3)], [...bidang.subarray(j + 3, j + 6)]); bidang.set([...p, ...n], j);
+      } else if (bidang[j + 11] > 4.5) for (const [q, w] of [[0, 1], [3, 0]]) {
+        const m = (bidang[j + 11] - 5) * 16; const [x, y, z] = bidang.subarray(j + q, j + q + 3);
+        for (let k = 0; k < 3; k++) bidang[j + q + k] = T[m + k] * x + T[m + 4 + k] * y + T[m + 8 + k] * z + T[m + 12 + k] * w;
+      }
+      return { bidang, DATA };
+    });`)();
 }
 
-function panggang({ bidang: b, DATA }) {
+/** sebagian: [ke, dari] menghitung sepotong titiknya saja; tanpa itu, semuanya. mentah: nilai yang sudah dihitung semua potongan */
+function panggang({ bidang: b, DATA }, sebagian = null, mentah = null) {
   const n = b.length / DATA / 3; // jumlah segitiga
   const S = new Float64Array(n * 9); const bagian = new Int32Array(n);
   for (let i = 0; i < n; i++) {
@@ -89,6 +101,7 @@ function panggang({ bidang: b, DATA }) {
   for (let i = 0; i < jumlah; i++) if (b[i * DATA + 11] === 0 || b[i * DATA + 10] < 2) pakai.push(i);
   // Sinar dipancarkan dari bidang aslinya, lalu dirata-rata dengan bidang tetangga yang arahnya menyatu
   const keluar = Buffer.alloc(pakai.length); const ingat = new Map(); const kunci = new Array(pakai.length); const sama = new Map();
+  const hitungan = new Map(); let urutUnik = 0;
   pakai.forEach((i, ke) => {
     const s = Math.floor(i / 3); const j = i * DATA; const q = s * 9;
     let m = [S[q + 4] * S[q + 8] - S[q + 5] * S[q + 7], S[q + 5] * S[q + 6] - S[q + 3] * S[q + 8], S[q + 3] * S[q + 7] - S[q + 4] * S[q + 6]];
@@ -98,15 +111,18 @@ function panggang({ bidang: b, DATA }) {
     const no = b[j + 10] * 8 + b[j + 11];
     const satu = [...titik, ...m].map((v) => Math.round(v * 200)).join();
     let nilai = sama.get(satu);
+    if (!nilai && mentah) { nilai = mentah.get(satu); sama.set(satu, nilai); }
+    if (!nilai && sebagian && urutUnik++ % sebagian[1] !== sebagian[0]) { nilai = [0, 0]; sama.set(satu, nilai); }
     if (!nilai) {
       const geser = titik.map((v, k) => v + ((3 * S[q + k] + S[q + 3 + k] + S[q + 6 + k]) / 3 - v) * 0.06);
       // Arah bidang tidak selalu ke luar, jadi pakai sisi yang lebih terbuka
       const balik = m.map((v) => -v); const nilaiSisi = (x) => { const [p, l] = terbuka(geser, x, no, sedikit); return p * l; };
       nilai = terbuka(geser, nilaiSisi(m) > nilaiSisi(balik) ? m : balik, no, arah);
-      sama.set(satu, nilai);
+      sama.set(satu, nilai); hitungan.set(satu, nilai);
     }
     const isi = ingat.get(kunci[ke]) || [0, 0, 0]; isi[0] += nilai[0]; isi[1] += nilai[1]; isi[2]++; ingat.set(kunci[ke], isi);
   });
+  if (sebagian) return hitungan;
   kunci.forEach((k, ke) => { const [p, l, n] = ingat.get(k); keluar[ke] = (Math.round(p / n * 15) << 4) | Math.round(l / n * 15); });
   return keluar;
 }
@@ -114,19 +130,30 @@ function panggang({ bidang: b, DATA }) {
 // Tiap robot dihitung di proses sendiri, supaya cepat
 module.exports = { ambilModel, panggang };
 const { isMainThread, Worker, workerData, parentPort } = require('node:worker_threads');
-if (!isMainThread) parentPort.postMessage(panggang(ambilModel()[workerData]).toString('base64'));
+if (!isMainThread) parentPort.postMessage(panggang(ambilModel()[workerData[0]], workerData.slice(1)));
 else if (require.main === module) (async () => {
   const mulai = Date.now(); const model = ambilModel(); const hasil = []; let giliran = 0;
+  // `node alat/panggang-cahaya.js 4 9` hanya menghitung robot 4 dan 9; sisanya diambil dari berkas lama kalau jumlah titiknya sama
+  const minta = process.argv.slice(2).map(Number); const berkas = path.join(WEB, 'cahaya.js');
+  const lama = minta.length && fs.existsSync(berkas) ? new Function(`${fs.readFileSync(berkas, 'utf8')}; return CAHAYA_KAPAL;`)() : [];
   const urutan = model.map((_, i) => i).sort((a, b) => model[b].bidang.length - model[a].bidang.length); // yang berat dulu
+  // Tiap robot dipecah menjadi beberapa potong supaya semua inti prosesor terpakai
+  const POTONG = 6; const antre = []; const kumpul = new Map();
   const kerja = async () => {
-    while (giliran < model.length) {
-      const i = urutan[giliran++];
-      hasil[i] = await new Promise((ya, tidak) => new Worker(__filename, { workerData: i }).once('message', ya).once('error', tidak));
+    while (giliran < antre.length) {
+      const [i, ke] = antre[giliran++];
+      const isi = await new Promise((ya, tidak) => new Worker(__filename, { workerData: [i, ke, POTONG] }).once('message', ya).once('error', tidak));
+      const k = kumpul.get(i) || { peta: new Map(), n: 0 }; for (const [a, v] of isi) k.peta.set(a, v); k.n++; kumpul.set(i, k); if (k.n < POTONG) continue;
+      hasil[i] = panggang(model[i], null, k.peta).toString('base64'); kumpul.delete(i);
       console.log(`robot ${i + 1}: ${model[i].bidang.length / model[i].DATA / 3} segitiga`);
     }
   };
+  for (const i of urutan) {
+    if (minta.length && !minta.includes(i + 1) && lama[i]?.titik === model[i].bidang.length / model[i].DATA) { hasil[i] = lama[i].data; continue; }
+    for (let ke = 0; ke < POTONG; ke++) antre.push([i, ke]);
+  }
   await Promise.all([1, 2, 3, 4, 5, 6].map(kerja));
   const baris = hasil.map((data, i) => `  { titik: ${model[i].bidang.length / model[i].DATA}, data: '${data}' },`);
-  fs.writeFileSync(path.join(WEB, 'cahaya.js'), `/* Dibuat oleh alat/panggang-cahaya.js. Jangan diubah dengan tangan.\n   Satu byte per titik: 4 bit terbukanya dari bagian sendiri, 4 bit dari bagian lain. Urutannya sama dengan robot.js. */\n'use strict';\nconst CAHAYA_KAPAL = [\n${baris.join('\n')}\n];\n`);
+  fs.writeFileSync(berkas, `/* Dibuat oleh alat/panggang-cahaya.js. Jangan diubah dengan tangan.\n   Satu byte per titik: 4 bit terbukanya dari bagian sendiri, 4 bit dari bagian lain. Urutannya sama dengan robot.js. */\n'use strict';\nconst CAHAYA_KAPAL = [\n${baris.join('\n')}\n];\n`);
   console.log(`selesai dalam ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
 })();

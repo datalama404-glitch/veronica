@@ -1,5 +1,64 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 1.7.0
+
+**`gas/Code.gs` berubah.** Pasang ulang di Apps Script, jalankan `setup` lalu `tetapkanAdmin`, dan deploy versi baru (lihat PANDUAN-DEPLOY.md, bagian E).
+
+Server:
+- Shoutbox: pengunjung meninggalkan pesan tanpa akun. Pesan masuk ke sheet baru `PESAN` berstatus `tunggu` dan baru terlihat setelah disetujui admin di Pengaturan. Tidak ada sheet lama yang berubah.
+- Nama dan isi pesan diperiksa di server: panjang, jenis karakter, karakter tersembunyi, HTML atau kode, tautan, email, dan nomor telepon. Browser selalu menampilkannya sebagai teks biasa. Disimpan sebagai teks, jadi rumus Google Sheets tidak berjalan.
+- Anti-spam: teka-teki hitungan bertanda tangan, sekali pakai, dan makin berat saat ramai; kolom jebakan bot; penolakan pesan yang sama; maksimal 15 pesan per 10 menit dan 200 antrean.
+- Login: setelah 20 kali gagal dari akun mana pun dalam 15 menit, setiap percobaan harus menyelesaikan teka-teki. Kunci 15 menit per akun setelah 5 kali gagal tetap ada. Pendaftaran dibatasi 20 akun per jam.
+- Admin ditetapkan dari editor Apps Script, dan diperiksa server di setiap permintaan. Admin tetap tidak bisa membuka brankas orang lain.
+- Catatan baru: logout, akun terkunci, moderasi, dan aktivitas mencurigakan (dibatasi supaya serangan tidak menghapus catatan lain).
+- `tests/keamanan.test.js`: menyerang `doPost` langsung tanpa lewat halaman web.
+
+Tampilan:
+- Saat situs dibuka, VERONICA tersusun dan menyala, modulnya merenggang, lalu keenam kapsul menu dilontarkan dari tubuhnya ke orbit. Klik atau tekan tombol apa pun untuk mempercepat. Dilewati kalau perangkat meminta gerakan dikurangi.
+- Tombol Beranda di portfolio tamu, halaman masuk, dan halaman daftar berbentuk pelat merah bersayap putih yang menggantung di tengah atas.
+- Nova dibuat ulang mengikuti gambar dari pemilik: robot berhelm putih-merah dengan kaca hitam lebar dan garis senyum menyala, dada putih berbentuk V, dan ransel reaktor. Nova berdiri di atas pesawat hover: geladak bersudut dengan pegangan melengkung, dua mesin besar berkipas di depan, dan dua pendorong di ujung lengan.
+- Tombol Daftar dan Masuk dihapus dari halaman depan; login dibuka lewat Multiverse.
+- Tombol kembali ke beranda baru di halaman login, daftar, dan portfolio.
+- Perbaikan: menekan tombol tutup kartu berkali-kali dengan cepat tidak lagi keluar dari situs.
+
+## 2026-12-30: Versi 1.6.0
+
+- Halaman depan baru untuk pengunjung (`web/beranda.js`): VERONICA di atas bumi, dikelilingi enam kapsul menu 3D yang melayang mengorbit: About, Profile, Portfolio, Contact, Multiverse, dan Shoutbox.
+- Kapsul yang dipilih terbang masuk ke VERONICA, lalu VERONICA berubah wujud dan membentangkan kartunya: About Siaga, Profile Robot, Portfolio Antena, Contact Modul lepas (keempat modulnya memegang sudut kartu), Multiverse Kaki mekar, Shoutbox Bintang. Menutup kartu memutar semuanya kembali. Wujud, pegas, dan mesin gambarnya milik `kapal3d.js` yang sudah ada.
+- Portfolio membuka galeri robot yang sama tanpa perlu masuk. Multiverse membuka halaman login. Di kartu Profile, keenam wujud bisa dicoba langsung.
+- Pengunjung hanya melihat portfolio di `web/portfolio-publik.js` (awalnya kosong, tampil "Soon"). Berkasnya dibuat dari Pengaturan, "Unduh portfolio publik": hanya item Portfolio, tanpa bidang password.
+- Halaman pengunjung punya alamat sendiri (`#masuk`, `#portfolio`, `#about`), jadi tombol kembali di HP berfungsi.
+- `tests/siap-rilis.js` kini mengizinkan tautan `<a>` ke situs lain, asalkan memakai `rel="noopener noreferrer"`.
+
+## 2026-12-30: Versi 1.5.0
+
+- Nova dibuat ulang: landasan terbang bersegi delapan dengan empat kaki pendorong yang berputar mengelilingi leher, dan selongsong yang berputar pada porosnya. Penunggangnya astronot kecil yang bisa bergerak. Modelnya dirancang sendiri; animasi SWF dari pemilik hanya menjadi acuan gaya, tidak ada asetnya yang disalin.
+- Membuka portfolio: kapal menjauh sambil miring, berguling mendatar di sisi kiri, lalu astronot melompat ke kanan membentangkan kartu dan menahan tepinya. Menutup: kartu tergulung dan astronot mendarat kembali.
+- Kraken dibuat ulang: kepala cangkang lebar, wajah tengkorak bermata merah, rahang yang bergerak, dan delapan tentakel berpelat. Modelnya dirancang sendiri mengikuti gaya gambar acuan pemilik.
+- Tentakel Kraken melengkung mengikuti kurva halus dan terus berayun seperti gurita. Saat kartu muncul, beberapa tentakel merayap lalu melilit sudut dan sisinya, menyesuaikan ukuran kartu di PC dan HP. Saat ditutup, lilitannya dilepas dulu sebelum pulang.
+- Perbaikan di HP: saat kartu ditutup, kartu tidak lagi melompat turun dan pilot tidak lagi membesar tiba-tiba.
+- Robot lain juga punya bagian bergerak: turbin, sayap, lengan, cincin giroskop, dan tentakel (`GERAK` di `web/robot.js`).
+- Semua robot dan astronot memakai merah dan perak VERONICA sebagai identitas bersama; warna khas masing-masing (zaitun, biru, emas, toska) tetap menjadi pendamping.
+- Blur gerak seperti kamera film pada robot yang terbang. Di perangkat lambat jumlah cuplikannya berkurang sendiri.
+- Tampilan 3D lebih halus: tepi pelat membulat, logam lebih bersih, pantulan studio baru, permukaan lengkung lebih rapat.
+- Pindah menu: VERONICA berguling mendatar (di HP menunjuk ke bawah) dan panel terbentang dari hidungnya.
+- `alat/panggang-cahaya.js` bisa menghitung robot tertentu saja, misalnya `node alat/panggang-cahaya.js 4 9`, dan satu robot dibagi ke beberapa inti prosesor.
+
+## 2026-12-29: Versi 1.4.0
+
+- Layar memuat bergambar robot VERONICA dengan persen 0% sampai 100% (`web/muat.js`, `muat-garis.webp`, `muat-isi.webp`). Saat web dibuka dan saat masuk, persennya mengikuti langkah yang sungguh selesai; login yang gagal langsung kembali ke form.
+- Pindah menu dan Pengaturan memakai versi singkat (sekitar 0,8 detik) dengan kepala, menu, dan kaki tetap terlihat. Dilewati kalau perangkat meminta gerakan dikurangi.
+- Kartu Tambah item, Ubah item, dan Pengaturan dibuat tembus pandang (`bingkai-logam.svg`).
+
+## 2026-12-29: Versi 1.3.0
+
+- Semua halaman selalu setinggi layar dan browser tidak bergulir. Kepala, menu, dan kaki halaman selalu terlihat; yang bergulir hanya isi kartu (daftar, form item, pengaturan, isi portfolio, form masuk dan daftar).
+- Di layar pendek kepala, menu, dan kaki mengecil bersama (`--z`), begitu juga panggung kapal (`--s`). Di HP kaki halaman menjadi satu baris; pemeriksaan sistem yang gagal tetap disebut namanya.
+- Pengaturan sekarang satu kartu.
+- Perbaikan: gambar portfolio hilang kalau Simpan ditekan sebelum gambar selesai dikecilkan. Sekarang Simpan menunggunya.
+- Latar hitam di belakang kapal dibuat transparan (`landasan.svg`).
+- Logo baru: huruf V dengan lubang kunci (`ikon.svg`), menggantikan lambang lingkaran reaktor. Di halaman masuk bilahnya menyala saat isian terisi.
+
 ## 2026-12-29: Versi 1.2.0
 
 - Menu Portfolio menampilkan delapan robot berbeda (Veronica, Rampart, Bastion, Nova, Titan, Viper, Orbit, Kraken) yang berputar pelan membentuk lingkaran dan berhenti saat didekati mouse (`web/galeri.js`, bentuknya di `web/robot.js`).

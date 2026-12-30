@@ -7,7 +7,8 @@
 var SHEET_ = {
   USERS: ['id', 'username', 'salt', 'iterasi', 'hash_login', 'dibuat', 'login_terakhir', 'aktif'],
   ITEM: ['id', 'user_id', 'iv', 'data', 'dibuat', 'diubah', 'dihapus'],
-  LOG: ['waktu', 'user_id', 'aksi', 'info']
+  LOG: ['waktu', 'user_id', 'aksi', 'info'],
+  PESAN: ['id', 'waktu', 'nama', 'pesan', 'status'] // Shoutbox. status: tunggu atau tampil
 };
 
 var ITERASI_MIN_ = 600000;
@@ -18,6 +19,16 @@ var GAGAL_DETIK_ = 15 * 60;
 var LOG_MAKS_ = 5000;
 var LOG_TAMPIL_ = 50;
 var ITEM_MAKS_ = 2000; // per user
+// Google Apps Script tidak memberi tahu alamat IP pengirim. Batasnya dihitung menyeluruh, dan setiap pengiriman
+// harus menyertakan jawaban teka-teki hitungan yang makin berat saat ramai (pengganti CAPTCHA tanpa pihak ketiga).
+var TEKA_DETIK_ = 10 * 60;
+var TEKA_BIT_ = 14;
+var LOGIN_CURIGA_ = 20; // jumlah gagal dari semua akun dalam 15 menit sebelum login ikut meminta teka-teki
+var DAFTAR_MAKS_ = 20; // akun baru per jam
+var PESAN_MAKS_ = 15; // pesan per 10 menit
+var PESAN_TUNGGU_ = 200; // antrean yang belum ditinjau
+var PESAN_SIMPAN_ = 2000;
+var PESAN_TAMPIL_ = 30;
 var DATA_MAKS_ = 45000; // batas satu sel Google Sheets 50.000 karakter
 
 /** Satu-satunya daftar fungsi yang boleh dipanggil dari luar. */
@@ -32,7 +43,12 @@ var API_ = {
   imporItem: { jalankan: imporItem_, sesi: true },
   gantiMaster: { jalankan: gantiMaster_, sesi: true },
   catatEkspor: { jalankan: catatEkspor_, sesi: true },
-  daftarLog: { jalankan: daftarLog_, sesi: true }
+  daftarLog: { jalankan: daftarLog_, sesi: true },
+  tiketPesan: { jalankan: tiketPesan_, sesi: false },
+  kirimPesan: { jalankan: kirimPesan_, sesi: false },
+  daftarPesan: { jalankan: daftarPesan_, sesi: false },
+  pesanAdmin: { jalankan: pesanAdmin_, sesi: true, admin: true },
+  aturPesan: { jalankan: aturPesan_, sesi: true, admin: true }
 };
 
 var memo_ = {};
@@ -84,6 +100,14 @@ function tutupPendaftaran() {
   console.log('Pendaftaran DITUTUP.');
 }
 
+/** Menjadikan akun tertua (yang pertama mendaftar) sebagai admin Shoutbox. Lihat namanya di log eksekusi. */
+function tetapkanAdmin() {
+  var user = baca_('USERS')[0];
+  if (!user) throw new Error('Belum ada akun. Daftar dulu, lalu jalankan lagi.');
+  PropertiesService.getScriptProperties().setProperty('ADMIN', user.id);
+  console.log('Admin Shoutbox: ' + user.username);
+}
+
 /* ===== Pintu masuk web ===== */
 
 function doGet() {
@@ -104,12 +128,18 @@ function doPost(e) {
       throw galat_('Permintaan tidak valid.');
     }
     var api = API_[req.fn];
+    if (!api.sesi && e.postData.contents.length > 4000) throw galat_('Permintaan tidak valid.');
     var sesi = api.sesi ? sesi_(req.token) : null;
+    if (api.admin && !admin_(sesi.user.id)) {
+      denganLock_(function () { curiga_('akses ditolak', sesi.user.id); });
+      throw galat_('Anda tidak punya akses ke bagian ini.');
+    }
     return json_({ ok: true, data: api.jalankan(req.args, sesi) });
   } catch (err) {
     if (err && err.publik) {
       var balasan = { ok: false, error: err.message };
       if (err.kode) balasan.kode = err.kode;
+      if (err.teka) balasan.teka = err.teka;
       return json_(balasan);
     }
     // Isi permintaan sengaja tidak dicatat.
@@ -143,6 +173,8 @@ function daftar_(args) {
 
   return denganLock_(function () {
     if (cariUser_('username', username)) throw galat_('Username sudah dipakai.');
+    if (hitung_('daftar') >= DAFTAR_MAKS_) throw galat_('Pendaftaran sedang ramai. Coba lagi nanti.');
+    tambahHitung_('daftar', 3600);
     var id = Utilities.getUuid();
     tambah_('USERS', {
       id: id, username: username, salt: salt, iterasi: iterasi, hash_login: hash,
@@ -153,12 +185,19 @@ function daftar_(args) {
   });
 }
 
-/** args: [username, kunciLogin] */
+/** args: [username, kunciLogin, {soal, jawab}?]. Teka-teki hanya diminta saat banyak percobaan gagal dari berbagai akun. */
 function login_(args) {
   var username = username_(args[0]);
   var hash = hashLogin_(args[1]);
 
   return denganLock_(function () {
+    var ramai = hitung_('gagal');
+    if (ramai >= LOGIN_CURIGA_ && !tekaBenar_('login', args[2], 0)) {
+      curiga_('login massal', '');
+      var minta = galat_('Server sedang memeriksa banyak percobaan masuk. Coba lagi.', 'TEKA');
+      minta.teka = teka_('login', TEKA_BIT_ + Math.min(4, Math.floor(ramai / 50)));
+      throw minta;
+    }
     var user = cariUser_('username', username);
     periksaBukti_(username, user, hash, 'Username atau master password salah.');
     if (user.aktif !== '1') throw galat_('Akun dinonaktifkan. Hubungi admin.');
@@ -166,7 +205,7 @@ function login_(args) {
     var token = buatSesi_(user.id, user.hash_login);
     ubah_('USERS', user, { login_terakhir: waktu_() });
     log_(user.id, 'login', '');
-    return { token: token };
+    return admin_(user.id) ? { token: token, admin: true } : { token: token };
   });
 }
 
@@ -191,14 +230,19 @@ function periksaBukti_(username, user, hash, pesanSalah) {
   }
   gagal.n++;
   cache.put(kunciGagal, JSON.stringify(gagal), sisa);
+  tambahHitung_('gagal', GAGAL_DETIK_);
   // Username tak dikenal tidak dicatat: orang kadang salah mengetik password di kolom username.
   log_(user ? user.id : '', 'gagal', user ? 'master password salah' : 'username tidak terdaftar');
+  if (user && gagal.n === GAGAL_MAKS_) log_(user.id, 'terkunci', '15 menit');
   throw galat_(pesanSalah);
 }
 
 function logout_(args, sesi) {
-  CacheService.getScriptCache().remove(sesi.kunci);
-  return true;
+  CacheService.getScriptCache().remove(sesi.kunci); // dihapus dulu, supaya tetap keluar walau pencatatannya gagal
+  return denganLock_(function () {
+    log_(sesi.user.id, 'logout', '');
+    return true;
+  });
 }
 
 /** Semua item milik user, masih terenkripsi. */
@@ -345,7 +389,187 @@ function cariItem_(userId, id) {
   return item;
 }
 
+/* ===== Shoutbox: pesan pengunjung tanpa akun ===== */
+
+/** Teka-teki sekali pakai untuk satu pengiriman. */
+function tiketPesan_() {
+  return teka_('pesan', TEKA_BIT_ + Math.min(4, Math.floor(hitung_('pesan') / 3)));
+}
+
+/** args: [{nama, pesan, situs, soal, jawab}]. Pesan baru menunggu ditinjau admin sebelum terlihat orang lain. */
+function kirimPesan_(args) {
+  var d = args[0];
+  if (!d || typeof d !== 'object') throw galat_('Permintaan tidak valid.');
+  // Kolom jebakan tidak terlihat oleh orang. Bot yang mengisinya dibuat mengira berhasil.
+  if (d.situs) {
+    denganLock_(function () { curiga_('shoutbox: jebakan bot', ''); });
+    return true;
+  }
+  var nama = nama_(d.nama);
+  var pesan = pesan_(d.pesan);
+
+  return denganLock_(function () {
+    if (!tekaBenar_('pesan', d, 3)) {
+      curiga_('shoutbox: teka-teki salah', '');
+      throw galat_('Pemeriksaan anti-bot belum lolos. Coba kirim lagi.', 'TEKA');
+    }
+    if (hitung_('pesan') >= PESAN_MAKS_) {
+      curiga_('shoutbox: terlalu ramai', '');
+      throw galat_('Shoutbox sedang ramai. Coba lagi beberapa menit lagi.');
+    }
+    var semua = baca_('PESAN');
+    if (semua.length >= PESAN_SIMPAN_ || semua.filter(function (p) { return p.status === 'tunggu'; }).length >= PESAN_TUNGGU_) {
+      throw galat_('Kotak pesan sedang penuh. Coba lagi lain waktu.');
+    }
+    var inti = inti_(pesan);
+    if (semua.slice(-300).some(function (p) { return inti_(p.pesan) === inti; })) throw galat_('Pesan yang sama sudah pernah dikirim.');
+    tambahHitung_('pesan', 600);
+    tambah_('PESAN', { id: Utilities.getUuid(), waktu: waktu_(), nama: nama, pesan: pesan, status: 'tunggu' });
+    return true;
+  });
+}
+
+/** Pesan yang sudah disetujui, terbaru di atas. Hanya nama, isi, dan waktunya. */
+function daftarPesan_() {
+  var cache = CacheService.getScriptCache();
+  var simpanan = cache.get('pesan-tampil');
+  if (simpanan) return JSON.parse(simpanan);
+  var hasil = baca_('PESAN')
+    .filter(function (p) { return p.status === 'tampil'; })
+    .slice(-PESAN_TAMPIL_)
+    .reverse()
+    .map(function (p) { return { waktu: p.waktu.slice(0, 16), nama: p.nama, pesan: p.pesan }; });
+  cache.put('pesan-tampil', JSON.stringify(hasil), 300);
+  return hasil;
+}
+
+/** Khusus admin: yang belum ditinjau lebih dulu, lalu yang sudah tampil. */
+function pesanAdmin_() {
+  var pilih = function (status, maks) {
+    return baca_('PESAN').filter(function (p) { return p.status === status; }).slice(-maks).reverse();
+  };
+  return pilih('tunggu', PESAN_TUNGGU_).concat(pilih('tampil', 50)).map(function (p) {
+    return { id: p.id, waktu: p.waktu, nama: p.nama, pesan: p.pesan, status: p.status };
+  });
+}
+
+/** Khusus admin. args: [id, 'tampil' | 'tunggu' | 'hapus'] */
+function aturPesan_(args, sesi) {
+  var jadi = args[1];
+  if (['tampil', 'tunggu', 'hapus'].indexOf(jadi) < 0) throw galat_('Permintaan tidak valid.');
+  return denganLock_(function () {
+    if (!admin_(sesi.user.id)) throw galat_('Anda tidak punya akses ke bagian ini.');
+    var p = baca_('PESAN').filter(function (x) { return x.id === args[0]; })[0];
+    if (!p) throw galat_('Pesan tidak ditemukan. Mungkin sudah dihapus.');
+    if (jadi === 'hapus') {
+      sheet_('PESAN').deleteRows(p.baris_, 1); // sungguh dihapus, supaya data pengunjung tidak tersisa
+      delete memo_['data:PESAN'];
+    } else {
+      ubah_('PESAN', p, { status: jadi });
+    }
+    CacheService.getScriptCache().remove('pesan-tampil');
+    log_(sesi.user.id, 'moderasi', jadi);
+    return true;
+  }, sesi);
+}
+
+/** Satu baris teks tanpa karakter kendali, pembalik arah tulisan, atau tumpukan tanda. */
+function rapi_(nilai) {
+  if (typeof nilai !== 'string' || nilai.length > 1000) throw galat_('Isian tidak valid.');
+  var t = nilai.normalize('NFC').replace(/\s+/g, ' ').replace(/(?!\u200d)\p{C}/gu, '').trim();
+  if (/\p{M}{4,}/u.test(t)) throw galat_('Isian berisi karakter yang tidak didukung.');
+  return t;
+}
+
+function nama_(nilai) {
+  var t = rapi_(nilai);
+  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'\u2019-]{1,29}$/u.test(t)) {
+    throw galat_('Nama harus 2-30 karakter: huruf, angka, spasi, titik, atau strip.');
+  }
+  if (/admin|veronica|moderator/.test(inti_(t))) throw galat_('Nama itu tidak bisa dipakai. Pilih nama lain.');
+  return t;
+}
+
+/** Ditampilkan sebagai teks biasa, jadi HTML tidak akan pernah berjalan. Penolakan di sini lapis kedua. */
+function pesan_(nilai) {
+  var t = rapi_(nilai);
+  var panjang = Array.from(t).length;
+  if (panjang < 3 || panjang > 280) throw galat_('Pesan harus 3-280 karakter.');
+  if (/<[\s\/]*[a-z!?]|(java|vb)script\s*:|data\s*:\s*\w+\/|\bon[a-z]{3,}\s*=|&#|&\w{2,8};/i.test(t)) {
+    throw galat_('Pesan tidak boleh berisi kode atau HTML.');
+  }
+  if (/\S@\S+\.\S|(\d[\s.()-]*){9,}/.test(t)) {
+    throw galat_('Jangan menulis email atau nomor telepon. Pesan ini bisa dibaca siapa saja.');
+  }
+  if (/:\/\/|www\.|[a-z0-9-]{2,}\.(com|net|org|id|io|ru|cn|xyz|top|info|link|me|co|site|online|shop|store|app|dev|club|ly|gl)\b/i.test(t)) {
+    throw galat_('Pesan tidak boleh berisi tautan.');
+  }
+  return t;
+}
+
+/** Hanya huruf dan angkanya, untuk membandingkan. */
+function inti_(teks) {
+  var t = teks.normalize('NFKC').toLowerCase();
+  return t.replace(/[^\p{L}\p{N}]/gu, '') || t;
+}
+
+/* ===== Anti-penyalahgunaan ===== */
+
+/** Teka-teki bertanda tangan: cari angka yang membuat SHA-256(soal:angka) diawali sejumlah bit nol. */
+function teka_(guna, bit) {
+  var isi = [guna, Date.now(), bit, Utilities.getUuid().replace(/-/g, '')].join('.');
+  return { soal: isi + '.' + tandaTeka_(isi), bit: bit };
+}
+
+function tandaTeka_(isi) {
+  return Utilities.computeHmacSha256Signature('teka:' + isi, PEPPER, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+/** Benar hanya sekali untuk tiap soal. Panggil di dalam lock. */
+function tekaBenar_(guna, bukti, umurMin) {
+  if (!bukti || typeof bukti.soal !== 'string' || typeof bukti.jawab !== 'number') return false;
+  var m = /^([a-z]+)\.(\d{13})\.(\d{1,2})\.([0-9a-f]{32})\.([0-9a-f]{64})$/.exec(bukti.soal);
+  if (!m || m[1] !== guna || !samaPersis_(m[5], tandaTeka_(m.slice(1, 5).join('.')))) return false;
+  var umur = (Date.now() - Number(m[2])) / 1000;
+  if (umur < umurMin || umur > TEKA_DETIK_) return false;
+  var hash = sha256_(bukti.soal + ':' + bukti.jawab);
+  if (parseInt(hash.slice(0, 8), 16) >= Math.pow(2, 32 - Number(m[3]))) return false;
+  var cache = CacheService.getScriptCache();
+  if (cache.get('teka:' + m[4])) return false;
+  cache.put('teka:' + m[4], '1', TEKA_DETIK_ + 60);
+  return true;
+}
+
+/** Penghitung menyeluruh dalam jendela waktu. */
+function hitung_(nama) {
+  var h = JSON.parse(CacheService.getScriptCache().get('hitung:' + nama) || 'null');
+  return h && h.sampai > Date.now() ? h.n : 0;
+}
+
+function tambahHitung_(nama, detik) {
+  var cache = CacheService.getScriptCache();
+  var h = JSON.parse(cache.get('hitung:' + nama) || 'null');
+  if (!h || h.sampai <= Date.now()) h = { n: 0, sampai: Date.now() + detik * 1000 };
+  h.n++;
+  cache.put('hitung:' + nama, JSON.stringify(h), Math.max(1, Math.ceil((h.sampai - Date.now()) / 1000)));
+}
+
+/** Mencatat kejadian mencurigakan paling banyak sekali per 10 menit per jenis, supaya serangan tidak menghapus catatan lain. */
+function curiga_(jenis, userId) {
+  var cache = CacheService.getScriptCache();
+  var kunci = 'curiga:' + jenis + userId;
+  if (cache.get(kunci)) return;
+  cache.put(kunci, '1', 600);
+  log_(userId, 'curiga', jenis);
+}
+
 /* ===== Sesi dan validasi ===== */
+
+function admin_(userId) {
+  return !!userId && PropertiesService.getScriptProperties().getProperty('ADMIN') === userId;
+}
+
 
 /** Memastikan token masih berlaku dan akunnya masih aktif. */
 function sesi_(token) {

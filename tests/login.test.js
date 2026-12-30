@@ -42,7 +42,7 @@ test('alur browser penuh: daftar, keluar, masuk; tidak ada rahasia yang terkirim
   assert.ok(!isiSheet.includes(MASTER));
   assert.ok(!isiSheet.includes(kunciLogin), 'kunciLogin mentah tidak boleh tersimpan');
   assert.ok(![...s.cache.keys()].join().includes(b.token), 'token mentah tidak boleh tersimpan');
-  assert.deepEqual(s.baris('LOG').map((l) => l.aksi), ['daftar', 'login', 'login', 'gagal']);
+  assert.deepEqual(s.baris('LOG').map((l) => l.aksi), ['daftar', 'login', 'logout', 'login', 'gagal']);
   assert.ok(s.baris('USERS')[0].login_terakhir);
   assert.deepEqual(s.galat, []);
 });

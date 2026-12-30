@@ -153,7 +153,7 @@
 
   // Berhasil masuk: kepala halaman muncul, suaranya berbunyi sekali. Saat brankas dikunci, rekamannya berhenti; musik latar jalan terus.
   const kepala = document.getElementById('bilah');
-  new MutationObserver(() => { hentikan(...Object.keys(REKAMAN)); if (!kepala.hidden) { bunyi('masuk'); mengalah(9000); } }).observe(kepala, { attributeFilter: ['hidden'] });
+  new MutationObserver(() => { if (document.body.classList.contains('tamu') && !kepala.hidden) return; /* beranda pengunjung */ hentikan(...Object.keys(REKAMAN)); if (!kepala.hidden) { bunyi('masuk'); mengalah(9000); } }).observe(kepala, { attributeFilter: ['hidden'] });
 
   document.addEventListener('veronica:suara', ({ detail }) => bunyi(detail));
   document.addEventListener('click', (e) => {

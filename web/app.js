@@ -193,6 +193,13 @@ function saringItem(daftar, { cari = '', jenis = '', favorit = false }) {
     .sort((a, b) => Number(b.isi.favorit) - Number(a.isi.favorit) || a.isi.judul.localeCompare(b.isi.judul, 'id'));
 }
 
+/** Isi berkas portfolio-publik.js. Hanya item Portfolio dan hanya bidang yang memang untuk dilihat orang. */
+function berkasPublik(daftarIsi) {
+  const isi = daftarIsi.filter((i) => i.jenis === 'portfolio').map((i) => Object.fromEntries(
+    ['judul', 'username', 'url', 'catatan', ...TAMBAHAN].filter((b) => i[b]).map((b) => [b, i[b]])));
+  return `/* Portfolio yang boleh dilihat pengunjung tanpa masuk. Dibuat dari Pengaturan, "Unduh portfolio publik". */\n'use strict';\nconst PORTFOLIO_PUBLIK = ${JSON.stringify(isi, null, 1)};\n`;
+}
+
 /** Alamat http/https yang aman dijadikan tautan, atau null. */
 function urlAman(teks) {
   let t = teks.trim();
@@ -244,25 +251,51 @@ async function kirim(fn, args = [], token = '') {
   if (!respons.ok) {
     const err = new Error(respons.error || 'Terjadi kesalahan di server.');
     err.kode = respons.kode;
+    err.teka = respons.teka;
     throw err;
   }
   return respons.data;
 }
 
-/** Mengembalikan sesi yang hanya boleh disimpan di memori. */
-async function masuk(username, master) {
-  const { salt, iterasi } = await kirim('prelogin', [username]);
-  const { kunciEnkripsi, kunciLogin } = await turunkanKunci(master, salt, iterasi);
-  const { token } = await kirim('login', [username, kunciLogin]);
-  return { username, token, kunciEnkripsi, salt, iterasi };
+/** Mencari angka yang membuat SHA-256(soal:angka) diawali `bit` bit nol. Sebentar bagi orang, mahal bagi bot. */
+async function pecahkanTeka({ soal, bit }) {
+  if (typeof soal !== 'string' || !(bit >= 0 && bit <= 22)) throw new Error('Pemeriksaan anti-bot tidak dikenali.');
+  const enc = new TextEncoder(); const batas = 2 ** (32 - bit);
+  for (let awal = 0; ; awal += 512) {
+    const hasil = await Promise.all(Array.from({ length: 512 }, (_, i) => crypto.subtle.digest('SHA-256', enc.encode(`${soal}:${awal + i}`))));
+    const i = hasil.findIndex((h) => new DataView(h).getUint32(0) < batas);
+    if (i >= 0) return { soal, jawab: awal + i };
+  }
 }
 
-async function daftarkan(username, master) {
+/** Login; kalau server sedang waspada, teka-tekinya dikerjakan dulu lalu dicoba sekali lagi. */
+async function kirimLogin(username, kunciLogin) {
+  try {
+    return await kirim('login', [username, kunciLogin]);
+  } catch (err) {
+    if (err.kode !== 'TEKA' || !err.teka) throw err;
+    return kirim('login', [username, kunciLogin, await pecahkanTeka(err.teka)]);
+  }
+}
+
+/** Mengembalikan sesi yang hanya boleh disimpan di memori. */
+async function masuk(username, master, maju = () => {}) {
+  const { salt, iterasi } = await kirim('prelogin', [username]);
+  maju(25, 'Menurunkan kunci enkripsi');
+  const { kunciEnkripsi, kunciLogin } = await turunkanKunci(master, salt, iterasi);
+  maju(45, 'Memeriksa akun');
+  const { token, admin = false } = await kirimLogin(username, kunciLogin);
+  return { username, token, kunciEnkripsi, salt, iterasi, admin };
+}
+
+async function daftarkan(username, master, maju = () => {}) {
   const salt = buatSalt();
   const { kunciEnkripsi, kunciLogin } = await turunkanKunci(master, salt, ITERASI);
+  maju(25, 'Mendaftarkan akun');
   await kirim('daftar', [username, salt, ITERASI, kunciLogin]);
-  const { token } = await kirim('login', [username, kunciLogin]);
-  return { username, token, kunciEnkripsi, salt, iterasi: ITERASI };
+  maju(45, 'Memeriksa akun');
+  const { token, admin = false } = await kirimLogin(username, kunciLogin);
+  return { username, token, kunciEnkripsi, salt, iterasi: ITERASI, admin };
 }
 
 /**
@@ -309,6 +342,7 @@ function mulaiTampilan() {
   // CSP lewat <meta> tidak bisa melarang halaman dibingkai situs lain, jadi dicegah di sini.
   if (window.top !== window.self) {
     document.body.textContent = 'VERONICA tidak bisa dibuka di dalam halaman lain.';
+    MUAT.batal();
     return;
   }
 
@@ -360,7 +394,9 @@ function mulaiTampilan() {
     halaman = nama;
     kunjungan++;
     for (const h of document.querySelectorAll('[data-halaman]')) h.hidden = h.dataset.halaman !== nama;
-    el('bilah').hidden = !sesi;
+    // Pengunjung tanpa akun juga melihat kepala dan kaki halaman di beranda dan galeri portfolio
+    document.body.classList.toggle('tamu', !sesi);
+    el('bilah').hidden = !sesi && !['beranda', 'brankas'].includes(nama);
     for (const p of document.querySelectorAll('[role="alert"]')) p.textContent = '';
     for (const i of document.querySelectorAll('[data-rahasia]')) {
       i.value = '';
@@ -368,7 +404,8 @@ function mulaiTampilan() {
     }
     for (const t of document.querySelectorAll('[data-lihat]')) t.textContent = 'Lihat';
     for (const k of document.querySelectorAll('[data-kekuatan]')) tampilkanKekuatan(k);
-    window.scrollTo(0, 0);
+    // Yang bergulir hanya isi kartunya; kepala dan kaki halaman selalu terlihat
+    for (const g of document.querySelectorAll(`[data-halaman="${nama}"], [data-halaman="${nama}"] form`)) g.scrollTop = 0;
     const fokus = document.querySelector(`[data-halaman="${nama}"] [data-fokus]`);
     if (fokus) fokus.focus();
   }
@@ -437,9 +474,28 @@ function mulaiTampilan() {
     items = [];
     aktifTerakhir = Date.now();
     el('nama-user').textContent = sesi.username;
+    const g = generasi;
     contoh = await enkripsi(sesi.kunciEnkripsi, 'contoh');
+    MUAT.maju(70, 'Membuka isi brankas');
+    await muatItem(); // galatnya ditulis di daftar
+    // Kapal baru mendarat setelah layar memuat selesai. Brankas bisa saja terkunci selagi menunggu.
+    await MUAT.penuhi();
+    if (g !== generasi) return;
+    if (el('bilah').hidden) aturMenu('semua'); // galeri mungkin baru saja dilihat sebagai tamu
+    history.replaceState(null, '', location.pathname + location.search);
     tampilkan('brankas');
-    muatItem();
+    MUAT.batal();
+  }
+
+  /** Masuk atau daftar dengan layar memuat. Kalau gagal, form langsung terlihat lagi. */
+  async function denganMuat(keterangan, kerja) {
+    MUAT.mulai('penuh', keterangan, 1300);
+    try {
+      await bukaSesi(await kerja());
+    } catch (err) {
+      MUAT.batal();
+      throw err;
+    }
   }
 
   function kunci(pesan = '') {
@@ -467,10 +523,12 @@ function mulaiTampilan() {
     el('tanya-teks').textContent = '';
     el('info-umum').textContent = '';
     el('info-kunci').textContent = '';
+    history.replaceState(null, '', '#masuk');
     tampilkan('masuk');
     el('masuk-username').value = username;
     el('masuk-master').focus();
     el('form-masuk').querySelector('[role="alert"]').textContent = pesan;
+    MUAT.sekejap('penuh', 'Mengunci brankas', 700);
     kirim('logout', [], token).catch(() => {});
   }
 
@@ -522,7 +580,7 @@ function mulaiTampilan() {
 
   pasangForm('form-masuk', 'Membuka brankas…', async () => {
     const username = el('masuk-username').value.trim().toLowerCase();
-    await bukaSesi(await masuk(username, el('masuk-master').value));
+    await denganMuat('Menghubungi server', () => masuk(username, el('masuk-master').value, MUAT.maju));
     el('form-masuk').reset();
   });
 
@@ -531,7 +589,7 @@ function mulaiTampilan() {
     const master = el('daftar-master').value;
     const salah = periksaMaster(username, master, el('daftar-ulang').value);
     if (salah) throw new Error(salah);
-    await bukaSesi(await daftarkan(username, master));
+    await denganMuat('Menurunkan kunci enkripsi', () => daftarkan(username, master, MUAT.maju));
     el('form-daftar').reset();
   });
 
@@ -657,7 +715,12 @@ function mulaiTampilan() {
   /** Kapal 3D (kapal3d.js) berubah bentuk mengikuti menu. Hanya nama menu yang dikirim, bukan isi brankas. */
   function kabariKapal(diam = false) {
     const menu = saring.favorit ? 'favorit' : saring.jenis || 'semua';
+    const nama = document.querySelector('.saringan [aria-pressed="true"]')?.firstChild.textContent;
+    if (!diam && document.querySelector('.ruang').dataset.menu !== menu) MUAT.sekejap('menu', `Membuka ${nama}`, 600);
     tutupPortfolio(true);
+    aturMenu(menu, diam);
+  }
+  function aturMenu(menu, diam = true) {
     document.querySelector('.ruang').dataset.menu = menu;
     document.dispatchEvent(new CustomEvent('veronica:menu', { detail: { menu, diam } }));
   }
@@ -666,6 +729,7 @@ function mulaiTampilan() {
   for (const t of document.querySelectorAll('[data-saring]')) {
     t.addEventListener('click', () => {
       saring = { jenis: t.dataset.saring, favorit: false };
+      el('daftar-item').scrollTop = 0;
       t.scrollIntoView({ block: 'nearest', inline: 'center' }); // di HP menunya bisa digeser
       gambarDaftar();
       kabariKapal();
@@ -680,7 +744,8 @@ function mulaiTampilan() {
   /* --- Portfolio: judul di atas robot, dan panel isinya --- */
 
   let robotDibuka = 0; let urutanPortfolio = 0;
-  const milikRobot = (n) => saringItem(items, { jenis: 'portfolio' }).filter(({ isi }) => (Number(isi.robot) || 1) === n);
+  const publik = (typeof PORTFOLIO_PUBLIK === 'undefined' ? [] : PORTFOLIO_PUBLIK).map((i, n) => ({ id: `publik-${n}`, isi: rapikan({ ...i, jenis: 'portfolio' }) }));
+  const milikRobot = (n) => saringItem(sesi ? items : publik, { jenis: 'portfolio' }).filter(({ isi }) => (Number(isi.robot) || 1) === n);
 
   function gambarPortfolio() {
     for (const b of document.querySelectorAll('.robot')) {
@@ -693,12 +758,13 @@ function mulaiTampilan() {
 
   /** Menggambar file base64 ke kanvas. Gambar tidak pernah menjadi alamat, jadi CSP tetap ketat. */
   async function gambarKe(kanvas, base64) {
+    const g0 = generasi;
     kanvas.hidden = true;
     kanvas.dataset.sidik = base64.length;
     if (!base64) return;
     try {
       const g = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]));
-      if (kanvas.dataset.sidik !== String(base64.length) || !sesi) return;
+      if (kanvas.dataset.sidik !== String(base64.length) || g0 !== generasi) return;
       kanvas.width = g.width;
       kanvas.height = g.height;
       kanvas.getContext('2d').drawImage(g, 0, 0);
@@ -724,6 +790,7 @@ function mulaiTampilan() {
     const url = isi && urlAman(isi.url);
     el('pf-buka').hidden = !url;
     if (url) el('pf-buka').href = url; else el('pf-buka').removeAttribute('href');
+    el('pf-ubah').hidden = !sesi;
     el('pf-ubah').textContent = isi ? 'Ubah' : 'Isi portfolio';
     el('pf-geser').hidden = punya.length < 2;
     el('pf-nomor').textContent = `${urutanPortfolio + 1} dari ${punya.length}`;
@@ -731,24 +798,33 @@ function mulaiTampilan() {
     gambarKe(el('pf-gambar'), isi?.gambar || '');
   }
 
-  function tutupPortfolio(langsung = false) {
-    if (!robotDibuka) return;
-    const n = robotDibuka;
-    robotDibuka = 0;
+  let tungguTutup = 0;
+  function kosongkanPanel() {
+    clearTimeout(tungguTutup);
     el('isi-portfolio').hidden = true;
-    for (const b of ['pf-judul', 'pf-catatan', 'pf-robot']) el(b).textContent = '';
+    el('isi-portfolio').classList.remove('gulung', 'digenggam');
+    for (const id of ['pf-judul', 'pf-catatan']) el(id).textContent = '';
     el('pf-data').replaceChildren();
     el('pf-buka').removeAttribute('href');
     el('pf-gambar').width = 0;
+  }
+  function tutupPortfolio(langsung = false) {
+    if (!robotDibuka) { if (langsung) kosongkanPanel(); return; } // mungkin sedang tergulung
+    const n = robotDibuka;
+    robotDibuka = 0;
+    if (langsung) kosongkanPanel();
+    else { const kraken = n === 8; el('isi-portfolio').classList.toggle('digenggam', kraken); el('isi-portfolio').classList.add('gulung'); tungguTutup = setTimeout(kosongkanPanel, kraken ? 880 : 230); }
     document.dispatchEvent(new CustomEvent('veronica:pulang', { detail: { langsung } }));
     if (!langsung) document.querySelector(`.robot[data-robot="${n}"]`).focus({ focusVisible: false });
   }
 
   document.addEventListener('veronica:robot', ({ detail }) => {
-    if (!sesi) return;
+    if (halaman !== 'brankas') return;
     robotDibuka = detail;
     urutanPortfolio = 0;
+    kosongkanPanel();
     isiPanelPortfolio();
+    el('isi-portfolio').dataset.robot = detail;
     el('isi-portfolio').hidden = false;
     el('pf-judul').focus({ preventScroll: true });
   });
@@ -789,22 +865,33 @@ function mulaiTampilan() {
     return gambarKe(el('lihat-gambar'), isi);
   }
   const PETUNJUK_GAMBAR = el('info-gambar').textContent;
-  el('item-gambar').addEventListener('change', async () => {
+  let kerjaGambar = null; // gambar yang masih dikecilkan; Simpan menunggunya
+  el('item-gambar').addEventListener('change', () => {
     const file = el('item-gambar').files[0];
     if (!file) return;
+    const kerja = muatGambar(file, () => kerjaGambar === kerja);
+    kerjaGambar = kerja;
+    kerja.finally(() => { if (kerjaGambar === kerja) kerjaGambar = null; });
+  });
+  /** Mengembalikan pesan galat, atau kosong kalau berhasil. */
+  async function muatGambar(file, terbaru) {
     const k = kunjungan;
     el('info-gambar').textContent = 'Mengecilkan gambar…';
     try {
       const isi = await kecilkanGambar(file);
-      if (k !== kunjungan) return;
+      if (k !== kunjungan || !terbaru()) return '';
       await pakaiGambar(isi);
       el('info-gambar').textContent = `Siap disimpan, ${Math.round(isi.length * 0.75 / 1024)} KB.`;
     } catch (err) {
-      if (k === kunjungan) el('info-gambar').textContent = err.message;
+      if (k !== kunjungan || !terbaru()) return '';
+      el('info-gambar').textContent = err.message;
+      return err.message;
+    } finally {
+      if (k === kunjungan && terbaru()) el('item-gambar').value = '';
     }
-    el('item-gambar').value = '';
-  });
-  el('hapus-gambar').addEventListener('click', () => { pakaiGambar(''); el('info-gambar').textContent = PETUNJUK_GAMBAR; });
+    return '';
+  }
+  el('hapus-gambar').addEventListener('click', () => { kerjaGambar = null; pakaiGambar(''); el('info-gambar').textContent = PETUNJUK_GAMBAR; });
   document.querySelectorAll('.robot').forEach((b) => {
     el('item-robot').append(new Option(`${b.dataset.robot}. ${b.querySelector('small').textContent}`, b.dataset.robot));
   });
@@ -819,7 +906,7 @@ function mulaiTampilan() {
     return isi;
   }
 
-  const kotor = () => halaman === 'item' && isiAwal !== JSON.stringify(bacaForm());
+  const kotor = () => halaman === 'item' && (!!kerjaGambar || isiAwal !== JSON.stringify(bacaForm()));
 
   async function bolehTinggalkan() {
     if (!kotor()) return true;
@@ -872,7 +959,7 @@ function mulaiTampilan() {
     aturTautan();
     tampilkanKekuatan(document.querySelector('[data-kekuatan="item-password"]'));
     isiAwal = JSON.stringify(bacaForm());
-    if (!item) el('item-judul').focus();
+    if (!item) el('item-judul').focus({ preventScroll: true });
   }
 
   function keDaftar() {
@@ -891,7 +978,8 @@ function mulaiTampilan() {
   }
 
   window.addEventListener('popstate', async () => {
-    if (!sesi || (halaman !== 'item' && halaman !== 'pengaturan')) return;
+    if (!sesi) { ruteTamu(); return; }
+    if ((halaman !== 'item' && halaman !== 'pengaturan')) return;
     if (sibuk) {
       history.pushState({ sub: true }, '');
       return;
@@ -914,6 +1002,12 @@ function mulaiTampilan() {
   el('item-url').addEventListener('input', aturTautan);
 
   pasangForm('form-item', 'Menyimpan…', async () => {
+    if (kerjaGambar && el('item-jenis').value === 'portfolio') {
+      const kunjunganIni = kunjungan;
+      const salah = await kerjaGambar;
+      if (kunjunganIni !== kunjungan) return;
+      if (salah) throw new Error(salah);
+    }
     const isi = rapikan(bacaForm());
     if (!isi.judul) throw new Error('Judul belum diisi.');
     const lama = dibuka;
@@ -1081,11 +1175,33 @@ function mulaiTampilan() {
     el('form-pulih').reset();
     el('form-ganti').reset();
     el('hasil-ekspor').textContent = '';
+    el('hasil-terbit').textContent = '';
+    el('bagian-moderasi').hidden = !sesi?.admin;
+    el('moderasi').open = false;
+    el('daftar-moderasi').replaceChildren();
+    el('status-moderasi').textContent = '';
     el('hasil-pulih').textContent = '';
     el('aktivitas').open = false;
     el('daftar-log').replaceChildren();
     el('status-log').textContent = '';
   }
+
+  function unduh(teks, nama, type) {
+    const url = URL.createObjectURL(new Blob([teks], { type }));
+    const a = buat('a');
+    a.href = url;
+    a.download = nama;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  el('terbitkan').addEventListener('click', async () => {
+    const pilih = items.filter(({ isi }) => isi.jenis === 'portfolio').map((i) => i.isi);
+    if (!pilih.length) { el('hasil-terbit').textContent = 'Belum ada item Portfolio di brankas Anda.'; return; }
+    if (!(await tanya('Terbitkan portfolio?', `${pilih.length} portfolio akan ditulis tanpa enkripsi: ${pilih.map((i) => i.judul).join(', ')}. Siapa pun bisa membacanya setelah dipasang di situs.`, 'Unduh')) || !sesi) return;
+    unduh(berkasPublik(pilih), 'portfolio-publik.js', 'text/javascript');
+    el('hasil-terbit').textContent = 'Berkas diunduh. Ganti web/portfolio-publik.js dengan berkas ini, lalu publikasikan situsnya.';
+  });
 
   el('ekspor').addEventListener('click', async () => {
     const g = generasi;
@@ -1098,12 +1214,7 @@ function mulaiTampilan() {
       if (!baik.length) throw new Error('Belum ada item yang bisa dicadangkan.');
       const teks = await buatCadangan(sesi, baik.map((i) => i.isi));
       if (g !== generasi) return;
-      const url = URL.createObjectURL(new Blob([teks], { type: 'application/json' }));
-      const a = buat('a');
-      a.href = url;
-      a.download = `veronica-cadangan-${new Date().toLocaleDateString('sv')}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      unduh(teks, `veronica-cadangan-${new Date().toLocaleDateString('sv')}.json`, 'application/json');
       hasil.textContent = `Cadangan berisi ${baik.length} item diunduh.` + (rusak ? ` ${rusak} item rusak tidak ikut.` : '');
       panggil('catatEkspor').catch(() => {});
     } catch (err) {
@@ -1164,7 +1275,7 @@ function mulaiTampilan() {
     if (g !== generasi) return;
     try {
       const { token } = await panggil('gantiMaster', siap.args);
-      sesi = { ...siap.sesi, token };
+      sesi = { ...siap.sesi, token, admin: sesi.admin };
       kunciKe++;
     } catch (err) {
       // Server mungkin sudah menyimpan sebelum koneksi putus, jadi kunci lama tidak boleh dipakai lagi.
@@ -1183,6 +1294,7 @@ function mulaiTampilan() {
   const AKSI = {
     login: 'Masuk', gagal: 'Percobaan masuk gagal', daftar: 'Akun dibuat', tambah: 'Menambah item', ubah: 'Mengubah item',
     hapus: 'Menghapus item', ekspor: 'Mengunduh cadangan', impor: 'Memulihkan cadangan', ganti: 'Mengganti master password',
+    logout: 'Keluar', terkunci: 'Akun dikunci karena 5 kali gagal', moderasi: 'Meninjau Shoutbox', curiga: 'Aktivitas mencurigakan',
   };
 
   el('aktivitas').addEventListener('toggle', async () => {
@@ -1208,14 +1320,118 @@ function mulaiTampilan() {
 
   /* --- Tombol umum --- */
 
-  for (const t of document.querySelectorAll('[data-ke]')) {
-    t.addEventListener('click', () => tampilkan(t.dataset.ke));
+  /* Halaman tamu punya alamat sendiri (#masuk, #portfolio, #about), supaya tombol kembali di HP berfungsi */
+  const LAYAR = { masuk: 'Membuka halaman masuk', daftar: 'Membuka pendaftaran', portfolio: 'Membuka Portfolio', beranda: 'Kembali ke beranda' };
+  const alamat = (nama) => (nama === 'beranda' ? location.pathname + location.search : `#${nama}`);
+  /** Menampilkan halaman tamu sesuai alamat. nama kartu (about, profile, ...) dibuka di beranda. */
+  function ruteTamu(pertama = false) {
+    const nama = location.hash.slice(1); const kartu = ['about', 'profile', 'contact', 'shoutbox'].includes(nama);
+    if (nama === 'masuk' || nama === 'daftar') { BERANDA.tutup(true); tampilkan(nama); return; }
+    if (nama === 'portfolio') { BERANDA.tutup(true); bukaGaleri(); return; }
+    if (halaman === 'beranda' && !kartu && !pertama) { BERANDA.tutup(); return; }
+    if (halaman === 'brankas') { tutupPortfolio(true); aturMenu('semua'); }
+    BERANDA.tutup(true); tampilkan('beranda'); if (kartu) BERANDA.buka(nama, true);
   }
+  function bukaGaleri() { tampilkan('brankas'); aturMenu('portfolio', false); gambarPortfolio(); }
+  for (const t of document.querySelectorAll('[data-ke]')) {
+    t.addEventListener('click', () => {
+      const ke = t.dataset.ke;
+      history.pushState({ tamu: ke }, '', alamat(ke));
+      ruteTamu(true);
+      MUAT.sekejap(ke === 'portfolio' ? 'menu' : 'penuh', LAYAR[ke], 600);
+    });
+  }
+  /* --- Shoutbox. Semua pemeriksaan yang menentukan ada di server; di sini hanya kenyamanan --- */
+
+  let tiket = null; // teka-teki anti-bot yang dikerjakan selagi pengunjung mengetik
+  const ambilTiket = () => { tiket ??= kirim('tiketPesan').then(pecahkanTeka); tiket.catch(() => { tiket = null; }); return tiket; };
+  const belumAktif = (err) => (err.message === 'Permintaan tidak valid.' ? 'Shoutbox belum aktif di server.' : err.message);
+
+  function barisPesan({ nama, pesan, waktu }) {
+    const li = buat('li');
+    li.append(buat('b', '', nama), buat('time', '', waktu), buat('p', '', pesan));
+    return li;
+  }
+  async function muatPesan() {
+    el('status-pesan').textContent = 'Memuat pesan…';
+    try {
+      const daftar = await kirim('daftarPesan');
+      el('daftar-pesan').replaceChildren(...daftar.map(barisPesan));
+      el('status-pesan').textContent = daftar.length ? '' : 'Belum ada pesan. Jadilah yang pertama.';
+    } catch (err) {
+      el('status-pesan').textContent = belumAktif(err);
+    }
+  }
+  document.addEventListener('veronica:depan', ({ detail: { menu } }) => { if (menu === 'shoutbox' && !sesi) muatPesan(); });
+  el('form-pesan').addEventListener('focusin', () => { ambilTiket().catch(() => {}); });
+  el('pesan-isi').addEventListener('input', () => { el('pesan-sisa').textContent = `${[...el('pesan-isi').value].length} dari 280 karakter. Tanpa tautan, email, atau nomor telepon.`; });
+  pasangForm('form-pesan', 'Mengirim…', async () => {
+    const berhasil = el('form-pesan').querySelector('.berhasil'); berhasil.textContent = '';
+    const isi = { nama: el('pesan-nama').value, pesan: el('pesan-isi').value, situs: el('pesan-situs').value };
+    if (!isi.nama.trim() || !isi.pesan.trim()) throw new Error('Isi nama dan pesannya dulu.');
+    const coba = async () => { try { return await kirim('kirimPesan', [{ ...isi, ...(await ambilTiket()) }]); } finally { tiket = null; } };
+    try {
+      await coba();
+    } catch (err) {
+      if (err.kode !== 'TEKA') throw new Error(belumAktif(err));
+      const baru = ambilTiket(); await baru; // tiketnya kedaluwarsa atau terlalu cepat: ambil yang baru, tunggu sebentar
+      await new Promise((r) => { setTimeout(r, 3200); });
+      await coba();
+    }
+    el('pesan-isi').value = '';
+    el('pesan-sisa').textContent = 'Maksimal 280 karakter. Tanpa tautan, email, atau nomor telepon.';
+    berhasil.textContent = 'Terkirim. Pesan Anda tampil setelah ditinjau.';
+  });
+
+  async function muatModerasi() {
+    const g = generasi;
+    el('status-moderasi').textContent = 'Memuat pesan…';
+    try {
+      const daftar = await panggil('pesanAdmin');
+      const tunggu = daftar.filter((p) => p.status === 'tunggu').length;
+      el('status-moderasi').textContent = daftar.length ? `${tunggu} menunggu ditinjau, ${daftar.length - tunggu} sudah tampil.` : 'Belum ada pesan.';
+      el('daftar-moderasi').replaceChildren(...daftar.map((p) => {
+        const li = barisPesan(p); li.dataset.status = p.status;
+        const aksi = buat('div', 'aksi');
+        for (const [teks, jadi, kelas] of [p.status === 'tunggu' ? ['Setujui', 'tampil', 'biasa'] : ['Sembunyikan', 'tunggu', 'biasa'], ['Hapus', 'hapus', 'hapus']]) {
+          const t = buat('button', kelas, teks); t.type = 'button';
+          t.addEventListener('click', async () => {
+            for (const x of aksi.children) x.disabled = true;
+            try { await panggil('aturPesan', [p.id, jadi]); await muatModerasi(); } catch (err) { if (g === generasi) { el('status-moderasi').textContent = err.message; for (const x of aksi.children) x.disabled = false; } }
+          });
+          aksi.append(t);
+        }
+        li.append(aksi);
+        return li;
+      }));
+    } catch (err) {
+      if (g === generasi) el('status-moderasi').textContent = err.message;
+    }
+  }
+  el('moderasi').addEventListener('toggle', () => { if (el('moderasi').open && sesi?.admin) muatModerasi(); });
+
+  // Kapsul di beranda sudah selesai mengubah wujud VERONICA
+  document.addEventListener('veronica:depan', ({ detail: { menu } }) => {
+    if (sesi || location.hash === `#${menu}`) return; // dibuka dari alamatnya
+    const tujuan = menu === 'multiverse' ? 'masuk' : menu;
+    history.pushState({ tamu: tujuan }, '', alamat(tujuan));
+    if (LAYAR[tujuan]) { ruteTamu(); MUAT.sekejap(tujuan === 'portfolio' ? 'menu' : 'penuh', LAYAR[tujuan], 600); }
+  });
+  let mundur = false; // tombol yang ditekan berkali-kali tidak boleh mundur sampai keluar dari situs
+  window.addEventListener('popstate', () => { mundur = false; });
+  function tutupKartuDepan() {
+    if (mundur || !BERANDA.terbuka() || document.querySelector('.beranda').dataset.fase === 'pulang') return;
+    if (history.state?.tamu) { mundur = true; history.back(); } // popstate yang menutupnya
+    else { history.replaceState(null, '', alamat('beranda')); BERANDA.tutup(); }
+  }
+  for (const t of document.querySelectorAll('[data-tutup-kartu]')) t.addEventListener('click', tutupKartuDepan);
+  document.querySelector('.beranda').addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.beranda').dataset.fase === 'isi') tutupKartuDepan(); });
   el('tombol-atur').addEventListener('click', async () => {
     if (halaman === 'pengaturan' || !(await bolehTinggalkan()) || !sesi) return;
     if (halaman === 'brankas') history.pushState({ sub: true }, '');
     bersihkanPengaturan();
     tampilkan('pengaturan');
+    MUAT.sekejap('menu', 'Membuka Pengaturan', 600);
   });
   for (const t of document.querySelectorAll('[data-lihat]')) {
     t.addEventListener('click', () => {
@@ -1229,14 +1445,16 @@ function mulaiTampilan() {
     el(k.dataset.kekuatan).addEventListener('input', () => tampilkanKekuatan(k));
   }
 
-  tampilkan('masuk');
+  const luncur = !location.hash && BERANDA.siagakan(); // kapsul menu diluncurkan dari tubuh VERONICA setelah layar memuat selesai
+  ruteTamu(true);
+  MUAT.penuhi().then((ya) => { if (ya) MUAT.batal(); if (luncur) BERANDA.luncurkan(); });
 }
 
 if (typeof document !== 'undefined') mulaiTampilan();
 if (typeof module !== 'undefined') {
   module.exports = {
-    ITERASI, HURUF, buatSalt, turunkanKunci, enkripsi, dekripsi, kirim, masuk, daftarkan, periksaMaster, keBase64, dariBase64,
-    buatPassword, kekuatan, saringItem, urlAman, sisaBuka, rapikan,
+    ITERASI, HURUF, buatSalt, turunkanKunci, enkripsi, dekripsi, kirim, masuk, daftarkan, pecahkanTeka, periksaMaster, keBase64, dariBase64,
+    buatPassword, kekuatan, saringItem, urlAman, sisaBuka, rapikan, berkasPublik,
     buatCadangan, bukaCadangan, itemBelumAda, siapkanGantiMaster,
   };
 }

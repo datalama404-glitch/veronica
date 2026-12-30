@@ -8,7 +8,7 @@ const { AKAR, buatServer, sumberApp } = require('./tiruan');
 
 const PORT = Number(process.env.PORT) || 8123;
 const URL_API = `http://localhost:${PORT}/exec`;
-const JENIS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
+const JENIS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 
 const server = buatServer();
 server.gas.setup();
