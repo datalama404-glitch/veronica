@@ -756,5 +756,5 @@ return [Math.sin(t * 0.55) * 0.20 + Math.sin(t * 0.23 + 1) * 0.12 + k[0], Math.s
     for (let i = 0; i < 6; i++) lingkar(4.5, 4.75, [0.30, 0.34, 0.44], i * 12 + 2, i * 12 + 9);
     lingkar(3.2, 3.26, [0.22, 0.28, 0.40]);
   }
-  return { NAMA, RANCANGAN, BESAR, cincin, percik, pilot: RANCANG_PILOT, GERAK, SIKAP, gerakPilot, DUDUKAN, SATU, LENGKUNG, lenturkan, KAPSUL, gerakKapsul };
+  return { NAMA, RANCANGAN, BESAR, cincin, percik, pilot: RANCANG_PILOT, GERAK, SIKAP, gerakPilot, DUDUKAN, SATU, LENGKUNG, lenturkan, KAPSUL, gerakKapsul, perlengkap, matriks: { kali, pindah, RX, RY, RZ, rangkai, poros } };
 })();

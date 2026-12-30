@@ -704,23 +704,27 @@ const KAPAL3D = (() => {
     if (!program || !olah) return null;
     gl.useProgram(program);
     const { model, cahaya: nilaiCahaya, peta: [petaL, petaT] = [1024, 1024] } = bahan();
-    const semua = new Float32Array(model.bidang.length + model.garis.length + model.api.length + 3 * DATA);
-    const layarPenuh = semua.length / DATA - 3; // satu segitiga yang menutupi layar
-    semua.set([-1, -1, 0], layarPenuh * DATA); semua.set([3, -1, 0], (layarPenuh + 1) * DATA); semua.set([-1, 3, 0], (layarPenuh + 2) * DATA);
-    semua.set(model.bidang); semua.set(model.garis, model.bidang.length); semua.set(model.api, model.bidang.length + model.garis.length);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, semua, gl.STATIC_DRAW);
+    const penyangga = [0, 1, 2].map(() => gl.createBuffer()); let layarPenuh = 0; // layarPenuh: letak satu segitiga yang menutupi layar
+    /** Mengisi memori kartu grafis. Boleh dipanggil lagi dengan model yang lebih lengkap. */
+    function isikan(m, cahaya) {
+      const semua = new Float32Array(m.bidang.length + m.garis.length + m.api.length + 3 * DATA); layarPenuh = semua.length / DATA - 3;
+      semua.set([-1, -1, 0], layarPenuh * DATA); semua.set([3, -1, 0], (layarPenuh + 1) * DATA); semua.set([-1, 3, 0], (layarPenuh + 2) * DATA);
+      semua.set(m.bidang); semua.set(m.garis, m.bidang.length); semua.set(m.api, m.bidang.length + m.garis.length);
+      const isiTepi = new Uint8Array(semua.length / DATA * 12); isiTepi.set(m.tepi);
+      for (const [no, isi] of [semua, cahaya(semua.length / DATA), isiTepi].entries()) { gl.bindBuffer(gl.ARRAY_BUFFER, penyangga[no]); gl.bufferData(gl.ARRAY_BUFFER, isi, gl.STATIC_DRAW); }
+    }
+    isikan(model, nilaiCahaya); gl.bindBuffer(gl.ARRAY_BUFFER, penyangga[0]);
     const p = gl.getAttribLocation(program, 'p'); const n = gl.getAttribLocation(program, 'n'); const w = gl.getAttribLocation(program, 'w'); const m = gl.getAttribLocation(program, 'g');
     gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 3, gl.FLOAT, false, DATA * 4, 0);
     gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n, 3, gl.FLOAT, false, DATA * 4, 12);
     gl.enableVertexAttribArray(w); gl.vertexAttribPointer(w, 4, gl.FLOAT, false, DATA * 4, 24);
     gl.enableVertexAttribArray(m); gl.vertexAttribPointer(m, 2, gl.FLOAT, false, DATA * 4, 40);
     const cahaya = gl.getAttribLocation(program, 'k');
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, nilaiCahaya(semua.length / DATA), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, penyangga[1]);
     gl.enableVertexAttribArray(cahaya); gl.vertexAttribPointer(cahaya, 2, gl.UNSIGNED_BYTE, true, 0, 0);
 
-    const [tepiE, tepiJ] = ['e', 'j'].map((n) => gl.getAttribLocation(program, n)); const isiTepi = new Uint8Array(semua.length / DATA * 12); isiTepi.set(model.tepi);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, isiTepi, gl.STATIC_DRAW);
+    const [tepiE, tepiJ] = ['e', 'j'].map((n) => gl.getAttribLocation(program, n));
+    gl.bindBuffer(gl.ARRAY_BUFFER, penyangga[2]);
     gl.enableVertexAttribArray(tepiE); gl.vertexAttribPointer(tepiE, 4, gl.BYTE, true, 12, 0);
     gl.enableVertexAttribArray(tepiJ); gl.vertexAttribPointer(tepiJ, 3, gl.UNSIGNED_SHORT, true, 12, 4);
     const [uGerak, uJatuh, uKartu, uCerai] = ['gerak[0]', 'jatuh', 'kartu', 'cerai[0]'].map((n) => gl.getUniformLocation(program, n));
@@ -834,7 +838,7 @@ const KAPAL3D = (() => {
       salin(b.warna, null, 1); gl.disable(gl.SCISSOR_TEST);
     }
 
-    return { gl, uGerak, uJatuh, uKartu, uCerai, rekamkan, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar };
+    return { gl, isikan, uGerak, uJatuh, uKartu, uCerai, rekamkan, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar };
   }
 
   function pasang(gambar) {

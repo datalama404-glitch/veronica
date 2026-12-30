@@ -1,5 +1,22 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 2.0.0
+
+- Mode GAMA. Tekan logo VERONICA di kepala beranda: Nova datang dan memanggil VERONICA, VERONICA melepaskan ketujuh belas bagiannya, semuanya terbang mengejar Nova, lalu mengunci satu per satu (kaki, pinggang, dada, lengan, bahu, kepala) menjadi GAMA. GAMA turun menembus atmosfer dan awan, dan beranda berganti menjadi dunia awan. Adegannya 29 detik, bisa dilewati dengan tombol "Lewati" atau Esc.
+- Kepala GAMA mengikuti lembar rancangan pemilik: visor merah menyala berbentuk V, empat antena, bulatan telinga, masker baja, dan rahang merah.
+- Badan, lengan, dan kaki GAMA juga mengikuti lembar rancangan pemilik: zirah merah berbingkai emas, inti reaktor segi enam, ransel pendorong, lengan bawah beroket dengan sirip lipat, dan roket betis yang bisa dilepas.
+- Tekan logo sekali lagi untuk kembali ke VERONICA. Pilihan mode tidak disimpan: setelah halaman dimuat ulang, beranda mulai dari VERONICA.
+- Keenam menu ikut terbang selama adegan dan berfungsi sama di kedua mode. Di mode GAMA, setiap menu punya jurus sendiri:
+  - About: bola ditangkap dan dihantamkan ke reaktor, lalu GAMA melompat ke samping kartu.
+  - Profile: roket betis mengangkat GAMA ke langit, lalu ia menghentak turun.
+  - Portfolio: semua sirip terbuka dan GAMA terbang berputar menjauh.
+  - Contact: tinju roket. Lengan bawah lepas di siku, menjemput bola menu, lalu terpasang lagi.
+  - Multiverse: kedua tinju roket mengitari tubuh, lalu pandangan masuk ke reaktor.
+  - Shoutbox: kedua roket betis lepas, mengitari tubuh, lalu mengunci lagi.
+- Model GAMA baru dibuat saat pertama kali dipanggil, jadi beranda biasa tidak bertambah berat. Kalau perangkat meminta gerakan dikurangi, modenya langsung berganti tanpa adegan. Tanpa WebGL, tombolnya tidak ada.
+- Berkas baru: `web/gama.js` (tubuh dan sikap), `web/fusi.js` (adegan), `web/cahaya-gama.png`, `web/dunia-awan.webp`, `web/awan-tengah.webp`, `web/awan-depan.webp`, `web/awan-gumpal.webp`. Kalau bentuk GAMA di `web/gama.js` berubah, jalankan `node alat/panggang-cahaya.js 11`.
+- `gas/Code.gs` tidak berubah.
+
 ## 2026-12-30: Versi 1.12.0
 
 - Gambar portfolio dibuka oleh bola robot seperti di menu utama: bola keluar dari gambar, terbang ke tengah, membuka zirahnya, lalu gambarnya membesar. Saat ditutup, bingkainya kembali menjadi bola, mengecil, lalu hilang.

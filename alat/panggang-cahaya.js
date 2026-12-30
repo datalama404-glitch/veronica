@@ -12,12 +12,12 @@ function ambilModel() {
   const s = fs.readFileSync(path.join(WEB, 'kapal3d.js'), 'utf8');
   const awal = s.indexOf('  const MERAH'); const akhir = s.indexOf('  /* ---- Penggambar');
   if (awal < 0 || akhir < 0) throw new Error('Bagian model tidak ditemukan di kapal3d.js');
-  const r = fs.readFileSync(path.join(WEB, 'robot.js'), 'utf8');
-  // Veronica dulu, tujuh robot lain, pilot, lalu badan kapsul menu
+  const r = fs.readFileSync(path.join(WEB, 'robot.js'), 'utf8') + fs.readFileSync(path.join(WEB, 'gama.js'), 'utf8').replace("'use strict';", '');
+  // Veronica dulu, tujuh robot lain, pilot, badan kapsul menu, lalu GAMA
   return new Function(`${r}; ${s.slice(awal, akhir)}; // Bagian yang bergerak dihitung pada letak diamnya
-    return [...ROBOT.RANCANGAN, ROBOT.pilot, ROBOT.KAPSUL[0]].map((f, i) => {
+    return [...ROBOT.RANCANGAN, ROBOT.pilot, ROBOT.KAPSUL[0], GAMA.rancang].map((f, i) => {
       const bidang = buatModel(f).bidang; const T = new Float32Array(256); for (let k = 0; k < 16; k++) T.set(ROBOT.SATU, k * 16);
-      if (i === ROBOT.RANCANGAN.length) ROBOT.gerakPilot(T, ROBOT.SIKAP.berdiri); else if (i > ROBOT.RANCANGAN.length) ROBOT.gerakKapsul(T, 0, 0, 0, 0); else ROBOT.GERAK[i]?.(T, 0, 0, 0);
+      if (i === ROBOT.RANCANGAN.length) ROBOT.gerakPilot(T, ROBOT.SIKAP.berdiri); else if (i === ROBOT.RANCANGAN.length + 2) GAMA.gerak(T, GAMA.SIKAP.siaga); else if (i > ROBOT.RANCANGAN.length) ROBOT.gerakKapsul(T, 0, 0, 0, 0); else ROBOT.GERAK[i]?.(T, 0, 0, 0);
       for (let j = 0; j < bidang.length; j += DATA) if (bidang[j + 11] > 28.5) {
         const [p, n] = ROBOT.lenturkan(T, bidang[j + 11], [...bidang.subarray(j, j + 3)], [...bidang.subarray(j + 3, j + 6)]); bidang.set([...p, ...n], j);
       } else if (bidang[j + 11] > 4.5) for (const [q, w] of [[0, 1], [3, 0]]) {
@@ -25,6 +25,11 @@ function ambilModel() {
         for (let k = 0; k < 3; k++) bidang[j + q + k] = T[m + k] * x + T[m + 4 + k] * y + T[m + 8 + k] * z + T[m + 12 + k] * w;
       }
       return { bidang, DATA };
+    }).map((m, i, semua) => {
+      if (i < semua.length - 1) return m; // GAMA: modul lepasnya disambung di belakang tubuhnya, pada letak terpasang dengan sirip terbuka
+      const b = buatModel(GAMA.rancangModul).bidang; const T = new Float32Array(256); const M = new Float32Array(256); GAMA.gerak(T, GAMA.SIKAP.siaga); GAMA.gerakModul(M, T, { sirip: [1, 1], siripKaki: 1 });
+      for (let j = 0; j < b.length; j += DATA) { const k = (b[j + 11] - 5) * 16; for (const [q, w] of [[0, 1], [3, 0]]) { const [x, y, z] = b.subarray(j + q, j + q + 3); for (let c = 0; c < 3; c++) b[j + q + c] = M[k + c] * x + M[k + 4 + c] * y + M[k + 8 + c] * z + M[k + 12 + c] * w; } b[j + 11] += 16; }
+      const h = new Float32Array(m.bidang.length + b.length); h.set(m.bidang); h.set(b, m.bidang.length); return { bidang: h, DATA };
     });`)();
 }
 
@@ -127,6 +132,15 @@ function panggang({ bidang: b, DATA }, sebagian = null, mentah = null) {
   return keluar;
 }
 
+/** PNG abu-abu 8 bit, lebar 512. */
+function simpanPng(berkas, isi) {
+  const zlib = require('node:zlib'); const L = 512; const t = Math.ceil(isi.length / L); const mentah = Buffer.alloc(t * (L + 1));
+  for (let y = 0; y < t; y++) isi.copy(mentah, y * (L + 1) + 1, y * L, Math.min(isi.length, (y + 1) * L));
+  const potong = (nama, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length); b.write(nama, 4, 'latin1'); data.copy(b, 8); b.writeUInt32BE(zlib.crc32(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
+  const kepala = Buffer.alloc(13); kepala.writeUInt32BE(L); kepala.writeUInt32BE(t, 4); kepala[8] = 8;
+  fs.writeFileSync(berkas, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), potong('IHDR', kepala), potong('IDAT', zlib.deflateSync(mentah, { level: 9 })), potong('IEND', Buffer.alloc(0))]));
+}
+
 // Tiap robot dihitung di proses sendiri, supaya cepat
 module.exports = { ambilModel, panggang };
 const { isMainThread, Worker, workerData, parentPort } = require('node:worker_threads');
@@ -149,10 +163,13 @@ else if (require.main === module) (async () => {
     }
   };
   for (const i of urutan) {
+    if (minta.length && !minta.includes(i + 1) && (i === model.length - 1 || lama[i])) { if (i === model.length - 1) continue; }
     if (minta.length && !minta.includes(i + 1) && lama[i]?.titik === model[i].bidang.length / model[i].DATA) { hasil[i] = lama[i].data; continue; }
     for (let ke = 0; ke < POTONG; ke++) antre.push([i, ke]);
   }
   await Promise.all([1, 2, 3, 4, 5, 6].map(kerja));
+  // GAMA disimpan sebagai gambar PNG abu-abu: satu piksel per titik, diunduh hanya saat dipanggil
+  const gama = model.length - 1; if (!minta.length || minta.includes(gama + 1)) simpanPng(path.join(WEB, 'cahaya-gama.png'), Buffer.from(hasil[gama], 'base64')); hasil.length = gama;
   const baris = hasil.map((data, i) => `  { titik: ${model[i].bidang.length / model[i].DATA}, data: '${data}' },`);
   fs.writeFileSync(berkas, `/* Dibuat oleh alat/panggang-cahaya.js. Jangan diubah dengan tangan.\n   Satu byte per titik: 4 bit terbukanya dari bagian sendiri, 4 bit dari bagian lain. Urutannya sama dengan robot.js. */\n'use strict';\nconst CAHAYA_KAPAL = [\n${baris.join('\n')}\n];\n`);
   console.log(`selesai dalam ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);

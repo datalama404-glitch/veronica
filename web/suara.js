@@ -79,6 +79,14 @@
       nada(t, 1.25, [[0, 110], [1.25, 40]], { jenis: 'sawtooth', puncak: 0.32, serang: 0.06, saring: 260, ke });
       hentakan(t + 1.05, ke);
     },
+    /* Suara adegan GAMA */
+    panggil(t) { for (const [d, f] of [[0, 620], [0.13, 930], [0.26, 1240], [0.52, 930], [0.65, 1240]]) nada(t + d, 0.24, [[0, f], [0.24, f * 1.01]], { puncak: 0.14, serang: 0.01 }); desis(t, 0.9, [[0, 1800], [0.9, 4200]], { jenis: 'bandpass', q: 6, puncak: 0.05, serang: 0.1 }); },
+    sinkron(t) { for (let i = 0; i < 8; i++) nada(t + i * 0.16, 0.3, [[0, 330 * 1.122 ** i], [0.3, 335 * 1.122 ** i]], { jenis: 'triangle', puncak: 0.12, serang: 0.02 }); nada(t, 1.8, [[0, 60], [1.8, 180]], { jenis: 'sawtooth', puncak: 0.14, serang: 0.6, saring: 420 }); },
+    kunciLogam(t) { dentang(t, 0.10); nada(t, 0.28, [[0, 150], [0.28, 48]], { puncak: 0.42, serang: 0.003 }); },
+    servo(t) { nada(t, 0.55, [[0, 92], [0.3, 168], [0.55, 84]], { jenis: 'sawtooth', puncak: 0.16, serang: 0.05, saring: 700 }); desis(t, 0.5, [[0, 900], [0.5, 500]], { jenis: 'bandpass', q: 3, puncak: 0.10, serang: 0.05 }); },
+    reaktor(t) { nada(t, 1.9, [[0, 44], [0.8, 132], [1.9, 58]], { jenis: 'sawtooth', puncak: 0.34, serang: 0.35, saring: 520 }); nada(t, 1.6, [[0, 220], [0.8, 880], [1.6, 660]], { puncak: 0.12, serang: 0.5 }); desis(t, 1.7, [[0, 300], [0.8, 3800], [1.7, 300]], { puncak: 0.16, serang: 0.6 }); },
+    atmosfer(t) { desis(t, 4.6, [[0, 120], [1.4, 1100], [3, 1500], [4.6, 140]], { puncak: 0.62, serang: 1.1 }); nada(t, 4.4, [[0, 34], [2.4, 62], [4.4, 32]], { jenis: 'sawtooth', puncak: 0.4, serang: 1, saring: 190 }); },
+    dentum(t) { hentakan(t, keluar); nada(t, 1.1, [[0, 74], [1.1, 26]], { puncak: 0.7, serang: 0.004 }); dentang(t + 0.03, 0.07); desis(t + 0.05, 1.3, [[0, 700], [1.3, 120]], { puncak: 0.22, serang: 0.05 }); },
   };
 
   /* ---- Rekaman: nama file dan kerasnya ---- */
