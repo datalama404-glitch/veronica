@@ -96,6 +96,10 @@ Pakai data contoh dulu. Simpan password asli setelah semuanya lolos, lalu langsu
 
 Jangan pakai **New deployment** saat memperbarui, karena URL-nya akan berubah.
 
+### Naik ke versi 1.8.0 (No. HP dan email di Shoutbox)
+
+Tempel `Code.gs`, simpan, jalankan `setup`, lalu deploy versi baru seperti di tabel. Kolom `hp` dan `email` ditambahkan di sheet `PESAN`; pesan lama tidak berubah.
+
 ### Naik ke versi 1.7.0 (Shoutbox)
 
 Setelah `Code.gs` ditempel dan disimpan, sebelum deploy versi baru:

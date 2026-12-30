@@ -1,5 +1,12 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 1.8.0
+
+**`gas/Code.gs` berubah.** Pasang ulang di Apps Script, jalankan `setup` (menambah kolom `hp` dan `email` di sheet `PESAN`), lalu deploy versi baru.
+
+- Shoutbox punya isian No. HP dan email, keduanya opsional. Isinya diperiksa di server, hanya terlihat oleh admin di Tinjau pesan, dan tidak pernah dikirim ke pengunjung lain.
+- `setup` bisa melengkapi kolom baru di sheet lama tanpa mengubah datanya.
+
 ## 2026-12-30: Versi 1.7.1
 
 - Tombol Beranda di portfolio tamu kembali tepat di bawah logo (di 1.7.0 menutupi tulisan VERONICA di layar lebar).

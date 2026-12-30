@@ -8,7 +8,8 @@ var SHEET_ = {
   USERS: ['id', 'username', 'salt', 'iterasi', 'hash_login', 'dibuat', 'login_terakhir', 'aktif'],
   ITEM: ['id', 'user_id', 'iv', 'data', 'dibuat', 'diubah', 'dihapus'],
   LOG: ['waktu', 'user_id', 'aksi', 'info'],
-  PESAN: ['id', 'waktu', 'nama', 'pesan', 'status'] // Shoutbox. status: tunggu atau tampil
+  // Shoutbox. status: tunggu atau tampil. hp dan email hanya untuk admin, tidak pernah dikirim ke pengunjung lain.
+  PESAN: ['id', 'waktu', 'nama', 'pesan', 'status', 'hp', 'email']
 };
 
 var ITERASI_MIN_ = 600000;
@@ -79,6 +80,13 @@ function setup() {
       return;
     }
     var ada = sh.getRange(1, 1, 1, kolom.length).getValues()[0];
+    // Kolom baru selalu ditambah di ujung kanan, jadi sheet lama cukup dilengkapi headernya.
+    var terisi = ada.filter(function (k) { return k !== ''; });
+    if (terisi.length < kolom.length && terisi.length && ada.slice(0, terisi.length).join('|') === kolom.slice(0, terisi.length).join('|')) {
+      sh.getRange(1, 1, 1, kolom.length).setNumberFormat('@').setValues([kolom]);
+      console.log('Kolom baru di sheet ' + nama + ': ' + kolom.slice(terisi.length).join(', '));
+      return;
+    }
     if (ada.join('|') !== kolom.join('|')) {
       throw new Error('Header sheet ' + nama + ' tidak sesuai. Periksa dulu, tidak ada yang diubah di sheet ini.');
     }
@@ -396,7 +404,7 @@ function tiketPesan_() {
   return teka_('pesan', TEKA_BIT_ + Math.min(4, Math.floor(hitung_('pesan') / 3)));
 }
 
-/** args: [{nama, pesan, situs, soal, jawab}]. Pesan baru menunggu ditinjau admin sebelum terlihat orang lain. */
+/** args: [{nama, pesan, hp?, email?, situs, soal, jawab}]. Pesan baru menunggu ditinjau admin sebelum terlihat orang lain. */
 function kirimPesan_(args) {
   var d = args[0];
   if (!d || typeof d !== 'object') throw galat_('Permintaan tidak valid.');
@@ -407,6 +415,8 @@ function kirimPesan_(args) {
   }
   var nama = nama_(d.nama);
   var pesan = pesan_(d.pesan);
+  var hp = hp_(d.hp);
+  var email = email_(d.email);
 
   return denganLock_(function () {
     if (!tekaBenar_('pesan', d, 3)) {
@@ -424,7 +434,7 @@ function kirimPesan_(args) {
     var inti = inti_(pesan);
     if (semua.slice(-300).some(function (p) { return inti_(p.pesan) === inti; })) throw galat_('Pesan yang sama sudah pernah dikirim.');
     tambahHitung_('pesan', 600);
-    tambah_('PESAN', { id: Utilities.getUuid(), waktu: waktu_(), nama: nama, pesan: pesan, status: 'tunggu' });
+    tambah_('PESAN', { id: Utilities.getUuid(), waktu: waktu_(), nama: nama, pesan: pesan, status: 'tunggu', hp: hp, email: email });
     return true;
   });
 }
@@ -449,7 +459,7 @@ function pesanAdmin_() {
     return baca_('PESAN').filter(function (p) { return p.status === status; }).slice(-maks).reverse();
   };
   return pilih('tunggu', PESAN_TUNGGU_).concat(pilih('tampil', 50)).map(function (p) {
-    return { id: p.id, waktu: p.waktu, nama: p.nama, pesan: p.pesan, status: p.status };
+    return { id: p.id, waktu: p.waktu, nama: p.nama, pesan: p.pesan, status: p.status, hp: p.hp, email: p.email };
   });
 }
 
@@ -503,6 +513,22 @@ function pesan_(nilai) {
   }
   if (/:\/\/|www\.|[a-z0-9-]{2,}\.(com|net|org|id|io|ru|cn|xyz|top|info|link|me|co|site|online|shop|store|app|dev|club|ly|gl)\b/i.test(t)) {
     throw galat_('Pesan tidak boleh berisi tautan.');
+  }
+  return t;
+}
+
+/** Boleh kosong. Spasi, titik, strip, dan kurung dibuang. */
+function hp_(nilai) {
+  var t = rapi_(nilai === undefined ? '' : nilai).replace(/[\s.()-]/g, '');
+  if (t && !/^\+?\d{8,15}$/.test(t)) throw galat_('Nomor HP tidak valid. Contoh: 081234567890.');
+  return t;
+}
+
+/** Boleh kosong. */
+function email_(nilai) {
+  var t = rapi_(nilai === undefined ? '' : nilai).toLowerCase();
+  if (t && (t.length > 100 || !/^[a-z0-9][a-z0-9._%+-]*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(t))) {
+    throw galat_('Email tidak valid. Contoh: nama@contoh.com.');
   }
   return t;
 }
@@ -660,7 +686,7 @@ function baca_(nama) {
     var kolom = SHEET_[nama];
     memo_[kunci] = sheet_(nama).getDataRange().getValues().slice(1).map(function (nilai, i) {
       var o = { baris_: i + 2 };
-      kolom.forEach(function (k, j) { o[k] = String(nilai[j]); });
+      kolom.forEach(function (k, j) { o[k] = nilai[j] === undefined ? '' : String(nilai[j]); });
       return o;
     });
   }

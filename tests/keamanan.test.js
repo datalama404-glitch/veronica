@@ -133,3 +133,29 @@ test('kiriman aneh dan raksasa ditolak tanpa galat internal', () => {
   assert.match(JSON.parse(s.kirimMentah(JSON.stringify({ fn: 'kirimPesan', args: [{ nama: 'x'.repeat(9000) }] }))).error, /tidak valid/);
   assert.deepEqual(s.galat, []);
 });
+
+test('no HP dan email: diperiksa, disimpan sebagai teks, dan hanya sampai ke admin', async () => {
+  const s = siap(); const a = s.masuk('pemilik').token;
+  for (const hp of ['abc', '123', '=1+1', '0812<b>345678', '1'.repeat(16), 5, {}]) assert.match((await pesan(s, { hp }, { tiket: {} })).error, /HP tidak valid|Isian tidak valid/, String(hp));
+  for (const email of ['x', 'a@b', '=a@b.com', '<b>@x.com', 'a b@x.com', 'a@x.com,b@x.com', `${'a'.repeat(100)}@x.com`, []]) assert.match((await pesan(s, { email }, { tiket: {} })).error, /Email tidak valid|Isian tidak valid/, String(email));
+  assert.equal(s.baris('PESAN').length, 0);
+  assert.equal((await pesan(s, { hp: '+62 812-3456-7890', email: 'Budi@Contoh.co.id' })).ok, true);
+  const p = s.baris('PESAN')[0]; assert.equal(p.hp, '+6281234567890'); assert.equal(p.email, 'budi@contoh.co.id');
+  s.panggil('aturPesan', [p.id, 'tampil'], a);
+  const umum = s.panggil('daftarPesan').data; assert.deepEqual(Object.keys(umum[0]).sort(), ['nama', 'pesan', 'waktu']);
+  assert.doesNotMatch(JSON.stringify(umum), /6281|contoh/);
+  assert.equal(s.panggil('pesanAdmin', [], a).data[0].email, 'budi@contoh.co.id');
+  assert.doesNotMatch(JSON.stringify(s.baris('LOG')), /6281|contoh/);
+});
+
+test('sheet PESAN lama tanpa kolom hp dan email tetap jalan, lalu dilengkapi setup', async () => {
+  const s = siap(); const a = s.masuk('pemilik').token;
+  const sh = s.sheets.get('PESAN'); sh.sel.length = 0;
+  sh.sel.push(['id', 'waktu', 'nama', 'pesan', 'status'], ['p1', '2026-12-30 10:00:00', 'Angga', 'tes', 'tunggu']);
+  assert.equal(s.panggil('pesanAdmin', [], a).data[0].hp, '');
+  s.panggil('aturPesan', ['p1', 'tampil'], a); assert.equal(s.panggil('daftarPesan').data[0].nama, 'Angga');
+  s.gas.setup();
+  assert.deepEqual([...sh.sel[0]], ['id', 'waktu', 'nama', 'pesan', 'status', 'hp', 'email']);
+  assert.equal(s.baris('PESAN')[0].pesan, 'tes');
+  sh.sel[0][2] = 'lain'; assert.throws(() => s.gas.setup(), /tidak sesuai/);
+});

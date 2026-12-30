@@ -1377,10 +1377,10 @@ function mulaiTampilan() {
   }
   document.addEventListener('veronica:depan', ({ detail: { menu } }) => { if (menu === 'shoutbox' && !sesi) muatPesan(); });
   el('form-pesan').addEventListener('focusin', () => { ambilTiket().catch(() => {}); });
-  el('pesan-isi').addEventListener('input', () => { el('pesan-sisa').textContent = `${[...el('pesan-isi').value].length} dari 280 karakter. Tanpa tautan, email, atau nomor telepon.`; });
+  el('pesan-isi').addEventListener('input', () => { el('pesan-sisa').textContent = `${[...el('pesan-isi').value].length} dari 280 karakter, tanpa tautan atau kontak.`; });
   pasangForm('form-pesan', 'Mengirim…', async () => {
     const berhasil = el('form-pesan').querySelector('.berhasil'); berhasil.textContent = '';
-    const isi = { nama: el('pesan-nama').value, pesan: el('pesan-isi').value, situs: el('pesan-situs').value };
+    const isi = { nama: el('pesan-nama').value, pesan: el('pesan-isi').value, hp: el('pesan-hp').value, email: el('pesan-email').value, situs: el('pesan-situs').value };
     if (!isi.nama.trim() || !isi.pesan.trim()) throw new Error('Isi nama dan pesannya dulu.');
     const coba = async () => { try { return await kirim('kirimPesan', [{ ...isi, ...(await ambilTiket()) }]); } finally { tiket = null; } };
     try {
@@ -1395,7 +1395,7 @@ function mulaiTampilan() {
     simpanPesanSaya([{ nama: rapikan(isi.nama), pesan: rapikan(isi.pesan), waktu }, ...pesanSaya()]);
     gambarPesan(); el('daftar-pesan').scrollTop = 0;
     el('pesan-isi').value = '';
-    el('pesan-sisa').textContent = 'Maksimal 280 karakter. Tanpa tautan, email, atau nomor telepon.';
+    el('pesan-sisa').textContent = 'Maksimal 280 karakter, tanpa tautan atau kontak.';
     berhasil.textContent = 'Terkirim. Orang lain bisa melihatnya setelah ditinjau admin.';
   });
 
@@ -1408,6 +1408,8 @@ function mulaiTampilan() {
       el('status-moderasi').textContent = daftar.length ? `${tunggu} menunggu ditinjau, ${daftar.length - tunggu} sudah tampil.` : 'Belum ada pesan.';
       el('daftar-moderasi').replaceChildren(...daftar.map((p) => {
         const li = barisPesan(p); li.dataset.status = p.status;
+        const kontak = [p.hp && `HP: ${p.hp}`, p.email && `Email: ${p.email}`].filter(Boolean);
+        if (kontak.length) li.append(buat('p', 'kontak-pengirim', kontak.join(' · ')));
         const aksi = buat('div', 'aksi');
         for (const [teks, jadi, kelas] of [p.status === 'tunggu' ? ['Setujui', 'tampil', 'biasa'] : ['Sembunyikan', 'tunggu', 'biasa'], ['Hapus', 'hapus', 'hapus']]) {
           const t = buat('button', kelas, teks); t.type = 'button';

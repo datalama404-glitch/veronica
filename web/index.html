@@ -302,13 +302,17 @@
         <form id="form-pesan" novalidate autocomplete="off">
           <label for="pesan-nama">Nama</label>
           <input id="pesan-nama" maxlength="30" required>
+          <div class="kontak">
+            <div><label for="pesan-hp">No. HP <small>(opsional)</small></label><input id="pesan-hp" type="tel" inputmode="tel" maxlength="20" placeholder="Hanya dilihat admin"></div>
+            <div><label for="pesan-email">Email <small>(opsional)</small></label><input id="pesan-email" type="email" inputmode="email" maxlength="100" placeholder="Hanya dilihat admin"></div>
+          </div>
           <label for="pesan-isi">Pesan</label>
-          <textarea id="pesan-isi" rows="3" maxlength="280" required aria-describedby="pesan-sisa"></textarea>
-          <p class="petunjuk" id="pesan-sisa">Maksimal 280 karakter. Tanpa tautan, email, atau nomor telepon.</p>
+          <textarea id="pesan-isi" rows="2" maxlength="280" required aria-describedby="pesan-sisa"></textarea>
           <p class="jebakan" aria-hidden="true"><label for="pesan-situs">Situs</label><input id="pesan-situs" tabindex="-1"></p>
           <p class="galat" role="alert"></p>
           <p class="berhasil" role="status"></p>
-          <button type="submit" class="utama">Kirim pesan</button>
+          <div class="kirim"><button type="submit" class="utama">Kirim pesan</button>
+          <p class="petunjuk" id="pesan-sisa">Maksimal 280 karakter, tanpa tautan atau kontak.</p></div>
         </form>
         <section aria-labelledby="judul-papan">
         <h2 id="judul-papan">Pesan pengunjung</h2>
@@ -575,7 +579,7 @@
       <div><dt>Master password</dt><dd>Tidak dikirim</dd></div>
       <div><dt>Kunci otomatis</dt><dd>5 menit</dd></div>
     </dl>
-    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 1.7.1</span></p>
+    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 1.8.0</span></p>
     <p class="kaki-tab" aria-hidden="true"><time data-tanggal></time></p>
     <p class="kaki-tab" aria-hidden="true"><time data-pukul></time></p>
     <p class="kaki-sisi">Data terenkripsi</p>
