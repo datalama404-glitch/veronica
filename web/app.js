@@ -799,6 +799,7 @@ function mulaiTampilan() {
     el('pf-gambar').setAttribute('aria-label', isi ? `Gambar ${isi.judul}` : '');
     el('pf-lihat').setAttribute('aria-label', isi ? `Perbesar gambar ${isi.judul}` : '');
     gambarKe(el('pf-gambar'), isi?.gambar || '');
+    if (isi?.gambar && !BOLA.src) BOLA.src = 'bola-robot.webp'; // disiapkan sebelum gambarnya diklik
   }
 
   let tungguTutup = 0;
@@ -850,6 +851,52 @@ function mulaiTampilan() {
     el('gambar-dekat').hidden = !bisa;
     el('gambar-dekat').textContent = bisa && dekat ? 'Pas layar' : 'Dekatkan';
   }
+  /* Bola robot keluar dari gambar kecil, terbang ke tengah layar, membuka zirahnya, lalu gambarnya membesar dari lensanya.
+     Ditutup: semuanya berjalan mundur. Satu angka saja, majuBola (0 tertutup, 1 terbuka), menentukan seluruh keadaannya. */
+  const jendela = el('dialog-gambar'); const bingkaiRobot = el('gambar-bingkai'); const bola = el('gambar-bola'); const gelombang = el('gambar-gelombang');
+  const diamkan = matchMedia('(prefers-reduced-motion: reduce)');
+  const BOLA = new Image(); // 16 gambar putaran, lalu 8 gambar kelopak membuka; 6 per baris, dipotret dari kapsul menu di robot.js
+  let majuBola = 0; let arahLuncur = 0; let jamLuncur = 0; let asalBola = [0, 0]; let petakBola = -1;
+  const lunak = (u) => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
+  function gambarLuncur() {
+    const t = majuBola; const terbang = lunak(t / 0.46); const rekah = Math.max(0, Math.min(1, (t - 0.38) / 0.18)); const mekar = lunak((t - 0.50) / 0.50);
+    jendela.style.backgroundColor = `rgb(1 8 24 / ${(0.88 * lunak(t / 0.6)).toFixed(3)})`;
+    const [x1, y1] = [jendela.clientWidth / 2, jendela.clientHeight / 2]; const [x0, y0] = asalBola;
+    const x = x0 + (x1 - x0) * terbang; const y = y0 + (y1 - y0) * terbang - Math.sin(terbang * Math.PI) * y1 * 0.22;
+    const s = lunak(t / 0.20) * (0.55 + 0.45 * terbang) * (1 + mekar * 1.4);
+    bola.style.visibility = t > 0 && mekar < 0.6 ? 'visible' : 'hidden';
+    bola.style.opacity = 1 - lunak(mekar / 0.6);
+    bola.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(Math.sin(terbang * Math.PI) * (x1 < x0 ? -22 : 22)).toFixed(1)}deg) scale(${s.toFixed(3)})`;
+    const petak = rekah > 0 ? 15 + Math.ceil(rekah * 8) : Math.round(terbang * 16) % 16;
+    if (petak !== petakBola && BOLA.complete && BOLA.naturalWidth) {
+      const k = bola.getContext('2d'); k.clearRect(0, 0, 256, 256); k.drawImage(BOLA, petak % 6 * 256, Math.floor(petak / 6) * 256, 256, 256, 0, 0, 256, 256); petakBola = petak;
+    }
+    gelombang.style.visibility = mekar > 0 && mekar < 1 ? 'visible' : 'hidden';
+    gelombang.style.opacity = (1 - mekar) * 0.8;
+    gelombang.style.transform = `translate(${x1}px, ${y1}px) scale(${(0.3 + mekar * 4).toFixed(3)})`;
+    // Bingkai keluar dari lensa: mula-mula bulat, lalu melebar sampai bentuk aslinya
+    const [l, p] = [bingkaiRobot.offsetWidth, bingkaiRobot.offsetHeight]; const penuh = Math.hypot(l, p) / 2 + 60; const awal = Math.min(l, p) / 2;
+    bingkaiRobot.style.opacity = mekar > 0 ? 1 : 0; // bukan visibility: tombol Tutup harus tetap bisa menerima fokus
+    bingkaiRobot.style.transform = mekar < 1 ? `scale(${(70 / (awal * 2) * (1 - mekar) + mekar).toFixed(4)})` : '';
+    bingkaiRobot.style.clipPath = mekar < 1 ? `circle(${(awal + (penuh - awal) * lunak((mekar - 0.25) / 0.75)).toFixed(1)}px)` : '';
+  }
+  function langkahLuncur(kini) {
+    if (!arahLuncur) return;
+    const dt = Math.max(0, Math.min(100, kini - jamLuncur)); jamLuncur = kini;
+    majuBola = Math.max(0, Math.min(1, majuBola + arahLuncur * dt / (arahLuncur > 0 ? 1150 : 950)));
+    gambarLuncur();
+    if (majuBola === 1 && arahLuncur > 0) arahLuncur = 0;
+    else if (majuBola === 0 && arahLuncur < 0) { arahLuncur = 0; tutupDialog(jendela); } else requestAnimationFrame(langkahLuncur);
+  }
+  function luncurkanBola(arah) {
+    const berjalan = arahLuncur !== 0; arahLuncur = arah;
+    if (diamkan.matches) { arahLuncur = 0; majuBola = arah > 0 ? 1 : 0; gambarLuncur(); if (arah < 0) tutupDialog(jendela); return; }
+    const k = el('pf-gambar').getBoundingClientRect();
+    asalBola = [Math.max(30, Math.min(innerWidth - 30, k.x + k.width / 2)), Math.max(30, Math.min(innerHeight - 30, k.y + k.height / 2))];
+    KAPAL3D.suara('part'); gambarLuncur();
+    if (!berjalan) { jamLuncur = performance.now(); requestAnimationFrame(langkahLuncur); }
+  }
+  const tutupGambar = () => { if (jendela.open && arahLuncur >= 0) luncurkanBola(-1); };
   el('pf-lihat').addEventListener('click', () => {
     const asal = el('pf-gambar');
     if (asal.hidden || !asal.width) return;
@@ -860,16 +907,19 @@ function mulaiTampilan() {
     gulir.style.setProperty('--w', asal.width);
     gulir.style.setProperty('--r', asal.width / asal.height);
     el('gambar-nama').textContent = el('pf-judul').textContent;
-    el('dialog-gambar').showModal();
+    jendela.showModal();
     dekatkan(false);
+    majuBola = 0; arahLuncur = 0;
     el('gambar-tutup').focus({ focusVisible: false });
+    luncurkanBola(1);
   });
   const sedangDekat = () => gulir.classList.contains('dekat');
   besar.addEventListener('click', (e) => dekatkan(!sedangDekat(), e.offsetX / besar.clientWidth, e.offsetY / besar.clientHeight));
   el('gambar-dekat').addEventListener('click', () => dekatkan(!sedangDekat()));
-  el('gambar-tutup').addEventListener('click', () => tutupDialog(el('dialog-gambar')));
-  el('dialog-gambar').addEventListener('click', (e) => { if (e.target === e.currentTarget) tutupDialog(e.currentTarget); }); // di luar gambar
-  el('dialog-gambar').addEventListener('close', () => { besar.width = 0; el('gambar-nama').textContent = ''; });
+  el('gambar-tutup').addEventListener('click', tutupGambar);
+  jendela.addEventListener('cancel', (e) => { e.preventDefault(); tutupGambar(); });
+  jendela.addEventListener('click', (e) => { if (e.target === jendela) tutupGambar(); }); // di luar gambar
+  jendela.addEventListener('close', () => { if (jendela.open) return; arahLuncur = 0; majuBola = 0; besar.width = 0; el('gambar-nama').textContent = ''; });
   addEventListener('resize', () => { if (el('dialog-gambar').open) dekatkan(false); });
 
   /* --- Form item --- */

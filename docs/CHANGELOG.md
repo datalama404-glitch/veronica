@@ -1,5 +1,12 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 1.12.0
+
+- Gambar portfolio dibuka oleh bola robot seperti di menu utama: bola keluar dari gambar, terbang ke tengah, membuka zirahnya, lalu gambarnya membesar. Saat ditutup, bingkainya kembali menjadi bola, mengecil, lalu hilang.
+- Kalau perangkat meminta gerakan dikurangi, gambar langsung terbuka dan tertutup.
+- `web/bola-robot.webp` dipotret dari kapsul menu di `web/robot.js`; kalau bentuk kapsulnya berubah, gambar ini perlu dipotret ulang.
+- `gas/Code.gs` tidak berubah.
+
 ## 2026-12-30: Versi 1.11.0
 
 - Gambar portfolio bisa diklik untuk dilihat besar dalam bingkai robot, oleh pengunjung maupun setelah login. Tutup dengan tombol, Esc, atau klik di luar gambar.

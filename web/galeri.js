@@ -490,9 +490,11 @@
   }
 
   let lambat = 0; let hitung = 0; let jumlahWaktu = 0;
+  const gambarBesar = document.getElementById('dialog-gambar');
   function langkah(kini) {
     bingkai = 0;
     if (!mesin || !lebar || !kanvas.clientWidth) return;
+    if (gambarBesar.open) { lama = kini; mulai(); return; } // tertutup gambar portfolio: adegannya diam, supaya bolanya mulus
     const jarak = kini - lama; const dt = Math.max(0, Math.min(0.05, jarak / 1000)); lama = kini;
     // Komputer lambat: ketajaman diturunkan bertahap
     if (jarak > 0 && jarak < 1000 && batas <= -9) {
