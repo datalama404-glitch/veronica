@@ -97,6 +97,7 @@ const KONTEN = (() => {
 
   /** Portfolio untuk umum, dalam bentuk isi item brankas. */
   const keItem = (k) => ({ judul: k.judul, username: k.peran, url: k.tautan, catatan: k.isi, tahun: k.tahun, teknologi: k.teknologi, robot: k.robot, gambar: k.gambar });
-  const dariItem = (i) => ({ bentuk: 'karya', judul: i.judul, peran: i.username, tautan: i.url, isi: i.catatan, tahun: i.tahun || '', teknologi: i.teknologi || '', robot: i.robot || '1', gambar: i.gambar || '' });
+  const lengkap = (u) => (u && !/^[a-z][a-z0-9+.-]*:/i.test(u) ? `https://${u}` : u);
+  const dariItem = (i) => ({ bentuk: 'karya', judul: i.judul, peran: i.username, tautan: lengkap(i.url), isi: i.catatan, tahun: i.tahun || '', teknologi: i.teknologi || '', robot: i.robot || '1', gambar: i.gambar || '' });
   return { BENTUK, MENU, BIDANG, BAWAAN, pasang, samakan, ingat, keItem, dariItem };
 })();

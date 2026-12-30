@@ -1,5 +1,13 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 1.10.0
+
+- Portfolio admin bisa langsung tampil ke pengunjung tanpa login: ada toggle "Public" di formulir item (nyala untuk portfolio baru) dan di panel robot. Yang public bertanda di daftar.
+- Portfolio lama yang belum tampil diberi tahu di Assignments, dan bisa ditampilkan sekaligus.
+- Mengubah atau menghapus portfolio di brankas ikut mengubah salinan untuk pengunjung. Salinan itu tidak terenkripsi dan tidak memuat password.
+- Portfolio untuk pengunjung dimuat sejak situs dibuka dan dicoba ulang kalau server gagal menjawab.
+- `gas/Code.gs` tidak berubah.
+
 ## 2026-12-30: Server devel
 
 - `tests/server-lokal.js` menyimpan datanya di `data-lokal.json` (tidak ikut git), jadi akun dan isi devel tetap ada setelah dijalankan ulang.

@@ -478,6 +478,7 @@ function mulaiTampilan() {
     history.replaceState(null, '', location.pathname + location.search);
     tampilkan('brankas');
     MUAT.batal();
+    if (sesi.admin) muatUmum();
   }
 
   /** Masuk atau daftar dengan layar memuat. Kalau gagal, form langsung terlihat lagi. */
@@ -647,6 +648,7 @@ function mulaiTampilan() {
     for (const t of document.querySelectorAll('[data-saring]')) t.dataset.jumlah = saringItem(items, { jenis: t.dataset.saring }).length;
     el('saring-favorit').dataset.jumlah = saringItem(items, { favorit: true }).length;
     el('konten-situs').hidden = !(sesi?.admin && saring.jenis === 'login' && !saring.favorit);
+    gambarUmum();
     gambarPortfolio();
     el('jumlah-item').textContent = items.length;
     const lemah = items.filter(({ isi }) => isi.jenis === 'login' && isi.password && kekuatan(isi.password).skor < 2).length;
@@ -683,6 +685,7 @@ function mulaiTampilan() {
       judul.append(ikon('bintang'));
       judul.append(buat('span', 'sr', ' (favorit)'));
     }
+    if (sudahUmum(isi)) judul.append(buat('span', 'umum', 'Public'));
     // Nomor kartu tidak ditampilkan di daftar.
     const kecil = (isi.jenis !== 'kartu' && isi.username) || isi.url || JENIS[isi.jenis].nama;
     teks.append(judul, buat('span', 'item-kecil', kecil));
@@ -745,7 +748,7 @@ function mulaiTampilan() {
   function gambarPortfolio() {
     for (const b of document.querySelectorAll('.robot')) {
       const punya = milikRobot(Number(b.dataset.robot));
-      b.querySelector('b').textContent = punya.length ? punya[0].isi.judul + (punya.length > 1 ? ` +${punya.length - 1}` : '') : 'Soon';
+      b.querySelector('b').textContent = punya.length ? punya[0].isi.judul + (punya.length > 1 ? ` +${punya.length - 1}` : '') : menungguKarya && !sesi ? 'Memuat…' : 'Soon';
       b.classList.toggle('berisi', punya.length > 0);
     }
     if (robotDibuka) isiPanelPortfolio();
@@ -775,18 +778,22 @@ function mulaiTampilan() {
     const nama = document.querySelector(`.robot[data-robot="${robotDibuka}"] small`).textContent;
     el('isi-portfolio').classList.toggle('kosong', !isi);
     el('pf-robot').textContent = `${nama}, robot ${robotDibuka} dari 8`;
-    el('pf-judul').textContent = isi ? isi.judul : 'Soon';
+    const tunggu = menungguKarya && !sesi;
+    el('pf-judul').textContent = isi ? isi.judul : tunggu ? 'Memuat…' : 'Soon';
     const baris = [];
     for (const [k, v] of isi ? [['Tahun', isi.tahun], ['Peran atau klien', isi.username], ['Teknologi', isi.teknologi], ['Alamat', isi.url]] : []) {
       if (v) baris.push(buat('dt', '', k), buat('dd', '', v));
     }
     el('pf-data').replaceChildren(...baris);
-    el('pf-catatan').textContent = isi ? isi.catatan : 'Belum ada portfolio di robot ini.';
+    el('pf-catatan').textContent = isi ? isi.catatan : tunggu ? '' : 'Belum ada portfolio di robot ini.';
     const url = isi && urlAman(isi.url);
     el('pf-buka').hidden = !url;
     if (url) el('pf-buka').href = url; else el('pf-buka').removeAttribute('href');
     el('pf-ubah').hidden = !sesi;
     el('pf-ubah').textContent = isi ? 'Ubah' : 'Isi portfolio';
+    el('pf-umum').hidden = !isi || !sesi?.admin || !karyaUmum;
+    el('pf-umum').setAttribute('aria-pressed', String(!!isi && sudahUmum(isi)));
+    el('pf-umum').textContent = isi && sudahUmum(isi) ? 'Public: nyala' : 'Public: mati';
     el('pf-geser').hidden = punya.length < 2;
     el('pf-nomor').textContent = `${urutanPortfolio + 1} dari ${punya.length}`;
     el('pf-gambar').setAttribute('aria-label', isi ? `Gambar ${isi.judul}` : '');
@@ -898,6 +905,7 @@ function mulaiTampilan() {
     for (const b of BIDANG) isi[b] = el(`item-${b}`).value;
     for (const b of ['judul', 'username', 'url']) isi[b] = isi[b].trim();
     if (isi.jenis === 'portfolio') Object.assign(isi, { tahun: el('item-tahun').value.trim(), teknologi: el('item-teknologi').value.trim(), robot: el('item-robot').value, gambar: gambarForm });
+    if (!el('baris-umum').hidden) isi.umum = el('item-umum').checked; // bukan bagian item; dibuang oleh rapikan()
     return isi;
   }
 
@@ -920,6 +928,7 @@ function mulaiTampilan() {
     el('label-catatan').textContent = jenis.label.catatan || 'Catatan';
     const portfolio = el('item-jenis').value === 'portfolio';
     el('baris-portfolio').hidden = !portfolio;
+    el('baris-umum').hidden = !portfolio || !sesi?.admin || !karyaUmum;
     el('item-tahun').disabled = !portfolio; // tahun yang salah tidak menahan jenis lain
   }
 
@@ -943,6 +952,7 @@ function mulaiTampilan() {
     el('hapus-item').hidden = !item;
     el('item-jenis').value = isi.jenis;
     el('item-favorit').checked = isi.favorit;
+    el('item-umum').checked = item ? sudahUmum(isi) : true;
     for (const b of BIDANG) el(`item-${b}`).value = isi[b];
     el('item-tahun').value = isi.tahun || '';
     el('item-teknologi').value = isi.teknologi || '';
@@ -1006,15 +1016,19 @@ function mulaiTampilan() {
       if (kunjunganIni !== kunjungan) return;
       if (salah) throw new Error(salah);
     }
+    const { umum } = bacaForm();
     const isi = rapikan(bacaForm());
     if (!isi.judul) throw new Error('Judul belum diisi.');
     const lama = dibuka;
     const paket = await enkripsi(sesi.kunciEnkripsi, isi);
     if (lama) paket.id = lama.id;
+    let gagalUmum = '';
     await prosesItem('disimpan', async () => {
       const { id } = await panggil('simpanItem', [paket]);
       items = items.filter((i) => i.id !== id).concat({ id, isi });
+      gagalUmum = await cobaUmum(lama?.isi, umum ? isi : null);
     });
+    if (gagalUmum) info(`Item disimpan, tetapi belum tampil ke pengunjung. ${gagalUmum}`);
   });
 
   /** Menjalankan perubahan item. Form dibekukan supaya ketikan baru tidak hilang saat form ditutup. */
@@ -1040,7 +1054,7 @@ function mulaiTampilan() {
   el('hapus-item').addEventListener('click', async () => {
     const item = dibuka;
     const tombol = el('hapus-item');
-    if (!(await tanya('Hapus item?', `"${item.isi.judul}" akan dihapus dari brankas Anda.`, 'Hapus')) || !sesi) return;
+    if (!(await tanya('Hapus item?', `"${item.isi.judul}" akan dihapus dari brankas Anda${sudahUmum(item.isi) ? ' dan dari portfolio pengunjung' : ''}.`, 'Hapus')) || !sesi) return;
     const g = generasi;
     const k = kunjungan;
     tombol.disabled = true;
@@ -1048,6 +1062,7 @@ function mulaiTampilan() {
       await prosesItem('dihapus', async () => {
         await panggil('hapusItem', [item.id]);
         items = items.filter((i) => i.id !== item.id);
+        await cobaUmum(item.isi, null);
       });
     } catch (err) {
       if (g === generasi && k === kunjungan) el('form-item').querySelector('[role="alert"]').textContent = err.message;
@@ -1072,7 +1087,7 @@ function mulaiTampilan() {
   for (const o of el('item-robot').options) isianKonten('robot').append(new Option(o.textContent, o.value));
 
   function bersihkanKonten() {
-    konten = null; urutanKonten = -1; kerjaKarya = null; pakaiKarya('');
+    karyaUmum = null; konten = null; urutanKonten = -1; kerjaKarya = null; pakaiKarya('');
     el('konten-daftar').replaceChildren(); el('konten-salin').replaceChildren(); el('konten-status').textContent = '';
   }
   async function bukaKonten(menu) {
@@ -1121,13 +1136,12 @@ function mulaiTampilan() {
   }
 
   /** Mengirim seluruh urutan. Bagian yang tidak berubah cukup id-nya. */
-  async function kirimKonten(daftar) {
-    const ini = konten;
+  async function kirimKonten(daftar, ini = konten) {
     const hasil = await panggil('aturKonten', [ini.menu, daftar.map((b) => (b.id ? { id: b.id } : b)), ini.versi]);
     const tersimpan = daftar.map((b, i) => ({ ...b, id: hasil.id[i] }));
     if (konten === ini) konten = { menu: ini.menu, versi: hasil.versi, daftar: tersimpan.length ? tersimpan : KONTEN.BAWAAN[ini.menu].map((b) => ({ ...b })) };
     KONTEN.pasang(ini.menu, tersimpan.length ? tersimpan : KONTEN.BAWAAN[ini.menu]);
-    if (ini.menu === 'portfolio') karyaDimuat = false;
+    if (ini.menu === 'portfolio') { karyaDimuat = false; catatUmum(tersimpan); }
     muatKontenSitus();
   }
   async function ubahKonten(daftar, pesan) {
@@ -1186,7 +1200,7 @@ function mulaiTampilan() {
     el('konten-bentuk').replaceChildren(...boleh.map((n) => new Option(KONTEN.BENTUK[n].nama, n)));
     el('konten-bentuk').value = b ? b.bentuk : boleh.find((n) => !KONTEN.BENTUK[n].satu) || boleh[0];
     el('konten-judul-form').textContent = `${b ? 'Ubah' : 'Tambah'} isi ${KONTEN.MENU[menu].nama}`;
-    const karya = saringItem(items, { jenis: 'portfolio' });
+    const karya = saringItem(items, { jenis: 'portfolio' }).filter(({ isi }) => !sudahUmum(isi)); // yang sudah public tidak ditawarkan lagi
     el('konten-salin').replaceChildren(new Option('Isi sendiri', ''), ...karya.map((k) => new Option(k.isi.judul, k.id)));
     isikanKonten(b || {});
     aturIsian();
@@ -1224,16 +1238,80 @@ function mulaiTampilan() {
     } finally { form.inert = false; }
   });
 
+  /* Portfolio di brankas dan salinannya untuk pengunjung dipasangkan lewat judulnya */
+  let karyaUmum = null; // judul yang sudah tampil. null: bukan admin, belum dimuat, atau server lama
+  const kunciJudul = (judul) => judul.trim().toLowerCase();
+  const sudahUmum = (isi) => isi.jenis === 'portfolio' && !!karyaUmum?.has(kunciJudul(isi.judul));
+  function catatUmum(daftar) {
+    karyaUmum = new Set(daftar.filter((b) => b.bentuk === 'karya').map((b) => kunciJudul(b.judul)));
+    gambarDaftar();
+  }
+  /** Tanda Public di daftar menyusul setelah status dari server diketahui. */
+  const belumUmum = () => (sesi?.admin && karyaUmum ? items.filter(({ isi }) => isi.jenis === 'portfolio' && !sudahUmum(isi)) : []);
+  function gambarUmum() {
+    const n = belumUmum().length;
+    el('belum-tampil').hidden = !n;
+    el('belum-tampil').querySelector('span').textContent = `${n} portfolio di brankas belum tampil ke pengunjung.`;
+  }
+  async function muatUmum() {
+    try { catatUmum((await panggil('kontenAdmin', ['portfolio'])).daftar); } catch { /* server lama: pilihannya tidak ditawarkan */ }
+  }
+  /** Mengubah portfolio pengunjung. ganti: [[isi lama atau null, isi baru atau null], ...] */
+  async function aturUmum(ganti) {
+    const { versi, daftar } = await panggil('kontenAdmin', ['portfolio']);
+    let hasil = daftar.length ? daftar : KONTEN.BAWAAN.portfolio;
+    const awal = hasil;
+    for (const [lama, baru] of ganti) {
+      const letak = [baru, lama].filter(Boolean).map((i) => hasil.findIndex((b) => b.bentuk === 'karya' && kunciJudul(b.judul) === kunciJudul(i.judul)));
+      const ke = letak.find((n) => n >= 0) ?? -1;
+      const pasang = baru ? [KONTEN.dariItem(baru)] : [];
+      const buang = new Set(letak);
+      hasil = ke < 0 ? [...hasil, ...pasang] : hasil.flatMap((b, n) => (n === ke ? pasang : buang.has(n) ? [] : [b]));
+    }
+    if (hasil.length === awal.length && hasil.every((b, n) => b === awal[n])) { catatUmum(daftar); return; }
+    await kirimKonten(hasil, { menu: 'portfolio', versi });
+  }
+  /** Untuk dijalankan setelah item tersimpan: galatnya dikembalikan sebagai teks, karena itemnya sendiri sudah aman. */
+  async function cobaUmum(lama, baru) {
+    const g = generasi;
+    const dulu = lama && sudahUmum(lama) ? lama : null;
+    if (!karyaUmum || (!dulu && !baru)) return '';
+    try { await aturUmum([[dulu, baru]]); return ''; } catch (err) { if (g !== generasi) throw err; return err.message; }
+  }
+  el('tampilkan-semua').addEventListener('click', async () => {
+    const pilih = belumUmum(); const g = generasi; const tombol = el('tampilkan-semua');
+    if (!pilih.length || !(await tanya('Tampilkan ke pengunjung?', `${pilih.map(({ isi }) => isi.judul).join(', ')}. Isinya bisa dibaca siapa saja tanpa login.`, 'Tampilkan')) || !sesi) return;
+    tombol.disabled = true;
+    try { await aturUmum(pilih.map(({ isi }) => [null, isi])); info('Portfolio sudah tampil untuk pengunjung.'); } catch (err) { if (g === generasi) info(err.message); } finally { tombol.disabled = false; }
+  });
+  el('pf-umum').addEventListener('click', async () => {
+    const isi = milikRobot(robotDibuka)[urutanPortfolio]?.isi; const g = generasi; const tombol = el('pf-umum');
+    if (!isi) return;
+    const umum = sudahUmum(isi);
+    if (!umum && (!(await tanya('Tampilkan ke pengunjung?', `"${isi.judul}" bisa dibaca siapa saja tanpa login.`, 'Tampilkan')) || !sesi)) return;
+    tombol.disabled = true;
+    try { await aturUmum([umum ? [isi, null] : [null, isi]]); info(umum ? 'Portfolio disembunyikan dari pengunjung.' : 'Portfolio sudah tampil untuk pengunjung.'); } catch (err) { if (g === generasi) info(err.message); } finally { tombol.disabled = false; }
+  });
+
   /* Isi untuk pengunjung. Kalau server lama atau tidak terjangkau, isi bawaan tetap tampil. */
   function muatKontenSitus() { return kirim('daftarKonten').then((semua) => { KONTEN.samakan(semua); KONTEN.ingat(semua); }, () => {}); }
-  let karyaDimuat = false;
-  function muatKarya() {
+  let karyaDimuat = false; let menungguKarya = false; // menunggu: judul robot masih "Memuat"
+  async function muatKarya() {
     if (karyaDimuat || sesi) return;
-    karyaDimuat = true;
-    kirim('daftarKarya').then((daftar) => {
-      publik = (daftar || []).map((k, n) => ({ id: `publik-${n}`, isi: rapikan({ ...KONTEN.keItem(k), jenis: 'portfolio' }) }));
-      if (!sesi) gambarPortfolio();
-    }, () => { karyaDimuat = false; });
+    karyaDimuat = menungguKarya = true;
+    gambarPortfolio();
+    for (const jeda of [0, 1500, 4000]) { // Apps Script sesekali gagal menjawab, jadi dicoba lagi
+      await new Promise((r) => { setTimeout(r, jeda); });
+      try {
+        const daftar = await kirim('daftarKarya');
+        publik = (daftar || []).map((k, n) => ({ id: `publik-${n}`, isi: rapikan({ ...KONTEN.keItem(k), jenis: 'portfolio' }) }));
+        menungguKarya = false;
+        if (!sesi) gambarPortfolio();
+        return;
+      } catch (err) { if (err.kode !== 'JARINGAN') break; }
+    }
+    karyaDimuat = menungguKarya = false; // dicoba lagi saat galeri dibuka berikutnya
+    if (!sesi) gambarPortfolio();
   }
 
   /* --- Generator --- */
@@ -1635,6 +1713,7 @@ function mulaiTampilan() {
   const luncur = !location.hash && BERANDA.siagakan(); // kapsul menu diluncurkan dari tubuh VERONICA setelah layar memuat selesai
   ruteTamu(true);
   muatKontenSitus();
+  setTimeout(muatKarya, 2500); // supaya galeri langsung berisi saat dibuka
   MUAT.penuhi().then((ya) => { if (ya) MUAT.batal(); if (luncur) BERANDA.luncurkan(); });
 }
 

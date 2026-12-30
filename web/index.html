@@ -359,6 +359,7 @@
       <section class="situs" id="konten-situs" aria-labelledby="judul-situs" hidden>
         <h2 id="judul-situs">Konten situs <small>bisa dibaca semua pengunjung</small></h2>
         <div class="situs-menu" id="situs-menu"></div>
+        <p class="belum-tampil" id="belum-tampil" hidden><span></span> <button type="button" class="biasa" id="tampilkan-semua">Tampilkan</button></p>
       </section>
       <label class="sr" for="cari">Cari item</label>
       <input id="cari" type="search" placeholder="Cari judul, username, alamat, atau catatan" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -385,6 +386,7 @@
         <footer>
           <a class="utama" id="pf-buka" target="_blank" rel="noopener noreferrer" hidden>Buka situs</a>
           <button type="button" class="biasa" id="pf-ubah"></button>
+          <button type="button" class="biasa" id="pf-umum" hidden></button>
           <span class="pf-geser" id="pf-geser" hidden><button type="button" class="biasa" id="pf-lanjut">Berikutnya</button> <span id="pf-nomor"></span></span>
         </footer>
       </article>
@@ -458,6 +460,10 @@
       </div>
       <label for="item-catatan" id="label-catatan">Catatan</label>
       <textarea id="item-catatan" rows="5" maxlength="10000"></textarea>
+      <div id="baris-umum" hidden>
+        <label class="setuju saklar"><input type="checkbox" role="switch" id="item-umum" aria-describedby="info-umum-item"> Public</label>
+        <p class="petunjuk" id="info-umum-item">Kalau nyala, portfolio ini bisa dilihat siapa saja tanpa login. Kalau mati, hanya Anda.</p>
+      </div>
       <label class="setuju"><input type="checkbox" id="item-favorit"> Tandai sebagai favorit</label>
       <p class="pesan" id="pesan-item" role="alert"></p>
       <div class="aksi">
@@ -627,7 +633,7 @@
       <div><dt>Master password</dt><dd>Tidak dikirim</dd></div>
       <div><dt>Kunci otomatis</dt><dd>5 menit</dd></div>
     </dl>
-    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 1.9.0</span></p>
+    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 1.10.0</span></p>
     <p class="kaki-tab" aria-hidden="true"><time data-tanggal></time></p>
     <p class="kaki-tab" aria-hidden="true"><time data-pukul></time></p>
     <p class="kaki-sisi">Data terenkripsi</p>
