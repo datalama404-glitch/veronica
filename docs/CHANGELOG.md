@@ -1,5 +1,12 @@
 # Changelog VERONICA
 
+## 2026-12-30: Versi 2.1.0
+
+- GAMA lebih tinggi menurut masukan pemilik: paha, betis, dan sepatunya lebih panjang dan besar, sehingga kakinya kini sekitar separuh tinggi badan. Lengannya ikut lebih panjang. Bentuk badan dan kepalanya tetap.
+- Perisai emas di sisi luar lengan bawah, ikut lepas bersama tinju roket.
+- Letak dan ukuran GAMA di beranda, di samping kartu, dan di adegan penyatuan disesuaikan dengan tubuh barunya.
+- `gas/Code.gs` tidak berubah.
+
 ## 2026-12-30: Versi 2.0.0
 
 - Mode GAMA. Tekan logo VERONICA di kepala beranda: Nova datang dan memanggil VERONICA, VERONICA melepaskan ketujuh belas bagiannya, semuanya terbang mengejar Nova, lalu mengunci satu per satu (kaki, pinggang, dada, lengan, bahu, kepala) menjadi GAMA. GAMA turun menembus atmosfer dan awan, dan beranda berganti menjadi dunia awan. Adegannya 29 detik, bisa dilewati dengan tombol "Lewati" atau Esc.

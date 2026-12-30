@@ -84,11 +84,11 @@ const BERANDA = (() => {
     if (diSamping.matches) { const kiri = lebar * 0.34; const s = Math.min(ruang * 0.70 / 13, kiri / 12.5, 38) * susut; return { x: kiri - s / susut * 5.2, y: ruang * 0.5, s }; }
     const atas = Math.max(96, Math.min(200, innerHeight * 0.23)); return { x: lebar / 2, y: atas * 0.50, s: Math.min(atas / 14.5, lebar / 15) };
   }
-  const rumahGama = () => { const s = Math.min(ruang * 0.68 / 13, lebar * 0.40 / 9.4, 46); return { x: lebar / 2, y: ruang * 0.505, s }; };
+  const rumahGama = () => { const s = Math.min(ruang * 0.84 / 16.3, lebar * 0.40 / 9.4, 46); return { x: lebar / 2, y: ruang * 0.488, s }; };
   /** Tempat GAMA berdiri selama kartu terbuka. */
   function sampingGama() {
-    if (diSamping.matches) { const kiri = lebar * 0.34; const angkat = GAMA.UNTUK[wujud] === 'seru'; const s = Math.min(ruang * (angkat ? 0.66 : 0.74) / 13, kiri / 10.6, 42); return { x: kiri - s * 5.1, y: ruang * (angkat ? 0.60 : 0.52), s }; } // tangan yang terangkat butuh ruang di atasnya
-    const atas = Math.max(96, Math.min(200, innerHeight * 0.23)); const angkat = GAMA.UNTUK[wujud] === 'seru'; return { x: lebar / 2, y: atas * (angkat ? 0.61 : 0.52), s: Math.min(atas / (angkat ? 17.5 : 14), lebar / 14) };
+    if (diSamping.matches) { const kiri = lebar * 0.34; const angkat = GAMA.UNTUK[wujud] === 'seru'; const s = Math.min(ruang * (angkat ? 0.74 : 0.84) / 16.3, kiri / 10.6, 42); return { x: kiri - s * 5.1, y: ruang * (angkat ? 0.58 : 0.51), s }; } // tangan yang terangkat butuh ruang di atasnya
+    const atas = Math.max(96, Math.min(200, innerHeight * 0.23)); const angkat = GAMA.UNTUK[wujud] === 'seru'; return { x: lebar / 2, y: atas * (angkat ? 0.655 : 0.52), s: Math.min(atas / (angkat ? 22 : 16.8), lebar / 14) };
   }
   /** Letak kapsul: mengitari VERONICA dengan ayunan orbit yang pelan. */
   function letak(i, detik) {
@@ -228,7 +228,7 @@ const BERANDA = (() => {
   /** GAMA sekarang: x, y, s, hadap, angguk, guling, api. */
   function keadaanGama(detik) {
     const r = rumahGama(); const q = sampingGama(); const w = waktu; const ayun = tenang.matches ? 0 : 1; const id = MENU[dipilih]?.[0]; const kartu1 = kartuMenu(dipilih); const samping1 = diSamping.matches ? 1 : 0;
-    const pucuk = (s) => 40 + s * 7.4; // letak tertinggi yang antenanya belum menyentuh tepi kanvas
+    const pucuk = (s) => 40 + s * 8.3; // letak tertinggi yang antenanya belum menyentuh tepi kanvas
     let [x, y, s, guling, angguk] = [r.x, r.y, r.s, 0, 0]; let hadap = HADAP;
     const { jejak: J, buka: K } = jurus();
     if (fase === 'pergi' && id === 'profile') { // naik lurus, melayang sekejap di puncak, lalu dihentakkan
@@ -238,7 +238,7 @@ const BERANDA = (() => {
       if (id === 'shoutbox') y -= Math.sin(Math.max(0, Math.min(1, (w - 0.34) / 1.3)) * Math.PI) * r.s * 0.9; // melayang selama podnya terbang
       if (id === 'contact') { const u = (w - TINJU.lepas) / 0.42; if (u > 0 && u < 1) x += (dipilih < 3 ? 1 : -1) * Math.sin(u * Math.PI) * (1 - u) * r.s * 0.9; } // tolakan balik
     } else if (fase === 'pergi') {
-      const gerbang = id === 'multiverse'; [y, s] = lintasan(gerbang ? [[0, r.y, r.s], [1.7, r.y, r.s], [2.0, r.y + r.s * 0.3, r.s * 0.96], [2.42, pucuk(r.s * 1.8), r.s * 1.8], [K, ruang * 0.5 + r.s * 3.4 * 2.5, r.s * 3.4]] : [[0, r.y, r.s], [0.70, r.y + r.s * 0.2, r.s], [0.94, r.y + r.s * 0.5, r.s], [1.36, 44 + r.s * 0.76 * 10.8, r.s * 0.76], [K, 60, r.s * 0.05]], w);
+      const gerbang = id === 'multiverse'; [y, s] = lintasan(gerbang ? [[0, r.y, r.s], [1.7, r.y, r.s], [2.0, r.y + r.s * 0.3, r.s * 0.96], [2.42, pucuk(r.s * 1.8), r.s * 1.8], [K, ruang * 0.5 + r.s * 3.4 * 3.4, r.s * 3.4]] : [[0, r.y, r.s], [0.70, r.y + r.s * 0.2, r.s], [0.94, r.y + r.s * 0.5, r.s], [1.36, 44 + r.s * 0.76 * 12.6, r.s * 0.76], [K, 60, r.s * 0.05]], w);
       hadap = antara(HADAP, 0, halus((w - 0.9) / 0.5)) + (gerbang ? 0 : 2 * Math.PI * halus((w - 1.05) / 1.1)); angguk = gerbang ? 0.10 * halus((w - 2.1) / 0.8) : 0.16 * halus((w - 1.0) / 0.5);
     } else if (fase === 'isi') { if (kartu1) { [x, y, s] = [q.x, q.y, q.s]; hadap = 0.10 * samping1; } } else if (fase === 'pulang') {
       [x, y, s, guling] = lintasan([[0, q.x, q.y, q.s, 0], [0.28, q.x, q.y + q.s * 0.2, q.s, 0], [0.74, antara(q.x, r.x, 0.55), Math.max(pucuk(antara(q.s, r.s, 0.55) * 0.84), Math.min(r.y, q.y) - r.s * 3.2), antara(q.s, r.s, 0.55) * 0.84, -0.14 * samping1], [1.16, r.x, r.y, r.s, 0], [PULANG_G, r.x, r.y, r.s, 0]], w); hadap = antara(0.10 * samping1, HADAP, halus((w - 0.3) / 0.8));
@@ -283,10 +283,10 @@ const BERANDA = (() => {
         T.set(taruhPangkal(M0, GAMA.hadapkan(P, p, n, u * 2 * Math.PI * (k ? -1 : 1)), halus(u * 4) * (1 - halus((r - 0.35) / 0.6)), p, P), (7 + k) * 16); o.api[k] = w < TINJU.tangkap ? 1.5 : 0.45; o.jauh = true; }
     }
     if (id === 'multiverse' && w > 0.44) { // kedua tinju berkejaran melingkari reaktor, makin lebar dan makin cepat
-      for (const k of [0, 1]) { const M0 = ambilM(7 + k); const P = cerminP(S, k); const jalur = (t) => { const a = (k ? Math.PI : 0) + 0.5 + t * 4.4 + t * t * 1.6; return [Math.cos(a) * (5.8 + t * 0.6), 1.2 + Math.sin(a) * 4.5, 2.6 + Math.sin(a) * 1.4]; }; T.set(terbangkan(M0, P, jalur, w - 0.44, (w - 0.44) / 0.40, 0, (w - 0.44) * 5), (7 + k) * 16); o.api[k] = 1.4; o.sirip[k] = 1; } o.jauh = true;
+      for (const k of [0, 1]) { const M0 = ambilM(7 + k); const P = cerminP(S, k); const jalur = (t) => { const a = (k ? Math.PI : 0) + 0.5 + t * 4.4 + t * t * 1.6; return [Math.cos(a) * (5.8 + t * 0.6), 1.9 + Math.sin(a) * 4.6, 2.6 + Math.sin(a) * 1.4]; }; T.set(terbangkan(M0, P, jalur, w - 0.44, (w - 0.44) / 0.40, 0, (w - 0.44) * 5), (7 + k) * 16); o.api[k] = 1.4; o.sirip[k] = 1; } o.jauh = true;
     }
     if (id === 'shoutbox' && w > POD.lepas && w < POD.kunci) { // pod betis berpilin naik mengelilingi tubuhnya
-      const u = (w - POD.lepas) / (POD.kunci - POD.lepas); for (const k of [0, 1]) { const M0 = ambilM(11 + k); const P = cerminP(GAMA.PANGKAL.betis, k); const jalur = (t) => { const a = (k ? Math.PI : 0) - t * 3 * Math.PI; const j = 4.9 + Math.sin(t * Math.PI) * 0.9; return [Math.cos(a) * j, -4.6 + Math.sin(Math.min(1, Math.max(0, t)) * Math.PI) * 10.5, Math.sin(a) * j]; }; o.betis[k] = terbangkan(M0, P, jalur, u, u / 0.16, (u - 0.80) / 0.20, u * 6); o.apiKaki[k] = 1.3; } o.siripKaki = 1; o.jauh = true;
+      const u = (w - POD.lepas) / (POD.kunci - POD.lepas); for (const k of [0, 1]) { const M0 = ambilM(11 + k); const P = cerminP(GAMA.PANGKAL.betis, k); const jalur = (t) => { const a = (k ? Math.PI : 0) - t * 3 * Math.PI; const j = 5.2 + Math.sin(t * Math.PI) * 0.9; return [Math.cos(a) * j, -5.0 + Math.sin(Math.min(1, Math.max(0, t)) * Math.PI) * 10.5, Math.sin(a) * j]; }; o.betis[k] = terbangkan(M0, P, jalur, u, u / 0.16, (u - 0.80) / 0.20, u * 6); o.apiKaki[k] = 1.3; } o.siripKaki = 1; o.jauh = true;
     }
     return o;
   }
@@ -370,10 +370,10 @@ const BERANDA = (() => {
     if (fase === 'luncur') return lontaran(p, i, w, tengah);
     if (i === dipilih && gama()) { // terbang ke genggaman GAMA, lalu dihantamkan ke reaktornya
       const g = rumahGama(); const id = MENU[i][0]; if (fase === 'pergi' && id !== 'about') { // ditarik ke reaktor, atau dijemput tinju roket
-        const D = letakDada || { x: g.x, y: g.y - g.s * 2.5 }; if (id !== 'contact') { const u = halus((w - 0.10) / 0.50); if (u >= 1) return null; const [cx, cy] = [antara(p.x, D.x, 0.5), Math.min(p.y, D.y) - ruang * 0.12]; const z = 1 - u; p.x = z * z * p.x + 2 * z * u * cx + u * u * D.x; p.y = z * z * p.y + 2 * z * u * cy + u * u * D.y; p.s *= antara(1, 0.30, u); p.hadap += u * 3 * Math.PI * tengah; p.api = 1.5 + 6 * Math.sin(u * Math.PI); p.buka = Math.max(p.buka, 1 - u); p.depan = true; return p; }
-        if (w > 1.58) return null; p.api = 2; if (w > TINJU.tangkap && sebelum?.g) { const kiri = i < 3 ? 1 : 0; const f = keLayar(sebelum.g, titikM(ambilTinju(kiri), cerminP([4.15, 4.2, 0.1], kiri))); const e = halus((w - 1.38) / 0.18); const t = halus((w - TINJU.tangkap) / 0.08); p.x = antara(antara(p.x, f.x, t), D.x, e); p.y = antara(antara(p.y, f.y, t), D.y, e); p.s *= antara(1, 0.66, t) * antara(1, 0.4, e); } else p.x += Math.sin(detik * 60) * 1.5 * halus((w - 0.3) / 0.2); p.depan = true; return p;
+        const D = letakDada || { x: g.x, y: g.y - g.s * 3.4 }; if (id !== 'contact') { const u = halus((w - 0.10) / 0.50); if (u >= 1) return null; const [cx, cy] = [antara(p.x, D.x, 0.5), Math.min(p.y, D.y) - ruang * 0.12]; const z = 1 - u; p.x = z * z * p.x + 2 * z * u * cx + u * u * D.x; p.y = z * z * p.y + 2 * z * u * cy + u * u * D.y; p.s *= antara(1, 0.30, u); p.hadap += u * 3 * Math.PI * tengah; p.api = 1.5 + 6 * Math.sin(u * Math.PI); p.buka = Math.max(p.buka, 1 - u); p.depan = true; return p; }
+        if (w > 1.58) return null; p.api = 2; if (w > TINJU.tangkap && sebelum?.g) { const kiri = i < 3 ? 1 : 0; const f = keLayar(sebelum.g, titikM(ambilTinju(kiri), cerminP(GAMA.KEPALAN, kiri))); const e = halus((w - 1.38) / 0.18); const t = halus((w - TINJU.tangkap) / 0.08); p.x = antara(antara(p.x, f.x, t), D.x, e); p.y = antara(antara(p.y, f.y, t), D.y, e); p.s *= antara(1, 0.66, t) * antara(1, 0.4, e); } else p.x += Math.sin(detik * 60) * 1.5 * halus((w - 0.3) / 0.2); p.depan = true; return p;
       }
-      const tangan = { x: g.x - tengah * g.s * 4.4, y: g.y - g.s * 3.2 }; const dada = { x: g.x, y: g.y - g.s * 2.5 };
+      const tangan = { x: g.x - tengah * g.s * 4.8, y: g.y - g.s * 4.1 }; const dada = { x: g.x, y: g.y - g.s * 3.4 };
       if (fase === 'pergi') { const u = halus((w - 0.16) / 0.52); const e = halus((w - 0.80) / 0.30); if (w > HANTAM + 0.06) return null; p.x = antara(antara(p.x, tangan.x, u), dada.x, e); p.y = antara(antara(p.y, tangan.y, u) - Math.sin(u * Math.PI) * ruang * 0.06, dada.y, e); p.s *= antara(1, 0.62, u) * antara(1, 0.35, e); p.hadap += u * 2 * Math.PI * tengah; p.api = 1.5 + 6 * Math.sin(u * Math.PI); p.buka = Math.max(p.buka, 1 - e); } else {
         const u = fase === 'pulang' ? halus((w - 1.05) / 0.70) : 0; if (u <= 0) return null; p.x = antara(dada.x, p.x, u); p.y = antara(dada.y, p.y, u) - Math.sin(u * Math.PI) * ruang * 0.10; p.s *= antara(0.25, 1, u); p.hadap += (1 - u) * 2 * Math.PI * tengah; p.api = 1.5 + 5 * (1 - u); }
       p.depan = true; return p;
@@ -489,12 +489,12 @@ const BERANDA = (() => {
       if (k[6] > 0.15) { gl.uniform4fv(uGerak, T); gl.uniform1f(uApi, k[6]); gl.drawArrays(gl.TRIANGLES, ...bagian[no].api); } gl.depthMask(true); gl.uniform4f(uKartu, 0, 0, 0, 0); gl.uniform1f(uApi, 0);
     };
     const cepat = fase !== 'diam' && !(fase === 'isi' && waktu > (jurus().jejak || 2) + 0.95) && sebelum?.g && cuplikan > 1; const lalu = sebelum;
-    if (!cepat) tubuhnya(v, q); else { const jari = Math.max(v[2], lalu.g[2]) * 10; const d = [Math.min(v[0], lalu.g[0]) - jari, Math.min(v[1], lalu.g[1]) - jari, Math.max(v[0], lalu.g[0]) + jari, Math.max(v[1], lalu.g[1]) + jari * 1.3]; if (sebelum.jauh) { d[0] = d[1] = 0; d[2] = lebar; d[3] = tinggi; } const [x0, y0, x1, y1] = d.map((a, i) => Math.round(Math.max(0, Math.min(i % 2 ? tinggi : lebar, a)) * r));
+    if (!cepat) tubuhnya(v, q); else { const jari = Math.max(v[2], lalu.g[2]) * 10; const d = [Math.min(v[0], lalu.g[0]) - jari, Math.min(v[1], lalu.g[1]) - jari * 1.25, Math.max(v[0], lalu.g[0]) + jari, Math.max(v[1], lalu.g[1]) + jari * 1.3]; if (sebelum.jauh) { d[0] = d[1] = 0; d[2] = lebar; d[3] = tinggi; } const [x0, y0, x1, y1] = d.map((a, i) => Math.round(Math.max(0, Math.min(i % 2 ? tinggi : lebar, a)) * r));
       if (x1 > x0 && y1 > y0) mesin.rekamkan(Math.min(2, cuplikan), [x0, kanvas.height - y1, x1 - x0, y1 - y0], (u, dx, dy) => tubuhnya(v.map((a, i) => a + (lalu.g[i] - a) * u * 0.85), q.map((a, i) => a + (lalu.q[i] - a) * u * 0.85), dx, dy)); }
     for (const p of daftar) if (p.depan) gambarKapsul(p);
     sebelum = { g: v, q, jauh: modul.jauh }; mesin.gambarPijar(); letakDada = keLayar(v, titikM(ambilM(15), [0, 9.1, 2.2]));
     tinju[0] = ambilM(7); tinju[1] = ambilM(8); const nyala = []; for (const k of [0, 1]) for (const [no1, kuat] of [[12 + k, modul.api[k]], [14 + k, modul.apiKaki[k]]]) if (kuat > 0.25) { const m = TM.subarray(no1 * 16, no1 * 16 + 16); const a = keLayar(v, [m[12], m[13], m[14]]); const c = keLayar(v, titikM(m, [0, -1, 0])); nyala.push({ x: a.x, y: a.y, r: a.m * 2.6 * Math.min(1.3, kuat), k: kuat, arah: Math.atan2(c.y - a.y, c.x - a.x) }); }
-    FUSI.gambarJejak({ debu: debu > 0 ? { x: v[0], y: v[1] + v[2] * 6.8, m: v[2] * debuBesar, u: debu } : null, nyala }, lamaBingkai);
+    FUSI.gambarJejak({ debu: debu > 0 ? { x: v[0], y: v[1] + v[2] * 8.0, m: v[2] * debuBesar, u: debu } : null, nyala }, lamaBingkai);
   }
 
   function letakkanTombol(detik) {

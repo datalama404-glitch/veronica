@@ -1,5 +1,5 @@
 /* GAMA (Gadjahmadha): zirah tempur berat hasil penyatuan Nova dan VERONICA. Hanya model dan sikap tubuhnya;
-   adegan penyatuannya di fusi.js. Satuan meter, telapak di y = 0, menghadap z, x positif di sisi kanan gambar.
+   adegan penyatuannya di fusi.js. Satuan meter, pinggul di y = 5.75, menghadap z, x positif di sisi kanan gambar.
    Bagian: 0 panggul, 1 perut, 2 kepala, 3-4 bahu, 5-6 lengan atas, 7-8 lengan bawah dan kepalan, 9-10 paha,
    11-12 betis, 13-14 kaki, 15 dada dan punggung. Nomor ganjil di sisi x positif.
    Modul lepas (rancangModul) digambar terpisah: 0-1 pod roket betis, 2-5 sirip betis, 6-11 sirip lengan, 12-13 api lengan, 14-15 api betis.
@@ -13,9 +13,16 @@ const GAMA = (() => {
   const ABU = [0.17, 0.18, 0.215]; const GELAP = [0.055, 0.060, 0.078]; const HITAM = [0.020, 0.022, 0.030];
   const EMAS = [0.300, 0.190, 0.066]; const EMAS_TUA = [0.17, 0.105, 0.036]; const BARA = [1, 0.10, 0.05]; const PIJAR = [1, 0.62, 0.52]; const JINGGA = [1, 0.30, 0.06];
   const PI = Math.PI; const D = PI / 180;
-  const TINGGI = 13; const PUSAT = 6.6; // titik putar tubuhnya
+  const TINGGI = 15.6; const PUSAT = 5.7; // titik putar tubuhnya; telapaknya di y = -2.24
   const PINGGANG = [0, 6.45, 0]; const DADA = [0, 7.6, -0.1]; const LEHER = [0, 10.75, 0.30];
-  const BAHU = [2.62, 10.0, -0.05]; const SIKU = [3.72, 7.75, 0]; const PINGGUL = [1.18, 5.75, 0]; const LUTUT = [1.62, 3.55, 0.12]; const PERGELANGAN = [1.80, 1.20, -0.12];
+  const BAHU = [2.62, 10.0, -0.05]; const PINGGUL = [1.18, 5.75, 0];
+  /* Lengan dan kaki dipahat dalam ukuran pendek, lalu dipanjangkan dari sendi atasnya: o sendi di ukuran pahat, k sendi sebenarnya, S skala.
+     Sendi dan porosnya sendiri digambar di luar peta supaya tetap bulat. */
+  const petakan = ({ o, k, S }, p) => p.map((v, i) => k[i] + (v - o[i]) * S[i]);
+  const PETA = { atas: { o: BAHU, k: BAHU, S: [1.06, 1.20, 1.08] }, paha: { o: PINGGUL, k: PINGGUL, S: [1.12, 1.41, 1.12] } };
+  const SIKU = petakan(PETA.atas, [3.72, 7.75, 0]); const LUTUT = petakan(PETA.paha, [1.62, 3.55, 0.12]);
+  PETA.bawah = { o: [3.72, 7.75, 0], k: SIKU, S: [1.12, 1.14, 1.12] }; PETA.betis = { o: [1.62, 3.55, 0.12], k: LUTUT, S: [1.16, 1.47, 1.16] };
+  const PERGELANGAN = petakan(PETA.betis, [1.80, 1.20, -0.12]); PETA.kaki = { o: [1.80, 1.20, -0.12], k: PERGELANGAN, S: [1.20, 1.20, 1.20] };
 
   /** Perkakas pahat yang dipakai bersama oleh tubuh dan modul lepasnya. */
   function perkakas(alat) {
@@ -79,11 +86,12 @@ const GAMA = (() => {
       for (let i = 1; i < R.length; i++) { const c = ruas[i][0].map((v, k) => (v + ruas[i - 1][0][k]) / 2); for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; muka(R[i - 1][k], R[i - 1][m], R[i][m], c); muka(R[i - 1][k], R[i][m], R[i][k], c); } }
       const c0 = ruas[1][0]; muka(R[0][0], R[0][1], R[0][2], c0); muka(R[0][0], R[0][2], R[0][3], c0);
     };
-    return { ...a, zirah, isian, poroskan, reaktor, corong, piston, kisi, baut, bilah };
+    const dalam = ({ o, k, S }, isi) => a.pada([[S[0], 0, 0], [0, S[1], 0], [0, 0, S[2]]], k.map((v, i) => v - S[i] * o[i]), isi);
+    return { ...a, dalam, zirah, isian, poroskan, reaktor, corong, piston, kisi, baut, bilah };
   }
 
   function rancang(alat) {
-    const a = perkakas(alat); const { lonjong, selang, kembar, di, miring, gelang, tabung, sendi, bagian, segitiga, badan, api, zirah, isian, poroskan, reaktor, corong, piston, kisi, baut, bilah, batang } = a;
+    const a = perkakas(alat); const { lonjong, selang, kembar, di, miring, gelang, tabung, sendi, bagian, segitiga, badan, api, zirah, isian, poroskan, reaktor, corong, piston, kisi, baut, bilah, batang, dalam } = a;
     /* ---- Panggul: sabuk merah, pelat emas, dudukan pinggul dari baja ---- */
     bagian(0, () => {
       lonjong([[4.80, 0.30, 0.42], [5.1, 0.72, 0.70], [5.6, 1.08, 0.88], [6.05, 1.10, 0.88], [6.4, 0.95, 0.80]], HITAM, { n: 24, m: 2, kotak: 2.8 });
@@ -233,18 +241,20 @@ const GAMA = (() => {
       });
       /* ---- Lengan atas: bisep berpelat, hidrolik, dan cincin pengunci siku ---- */
       bagian(5 + k, () => {
-        selang([BAHU, [3.32, 8.95, 0], SIKU], [0.60, 0.56, 0.46], HITAM, { n: 24, m: 5 });
+        dalam(PETA.atas, () => {
+        selang([BAHU, [3.32, 8.95, 0], [3.72, 7.75, 0]], [0.60, 0.56, 0.46], HITAM, { n: 24, m: 5 });
         zirah(MERAH, [[8.34, 0.68, 0.72, 3.49, 0, 10, 170], [8.78, 0.78, 0.82, 3.37, 0, 6, 174], [9.25, 0.76, 0.82, 3.21, 0, 14, 166]], { t: 0.17, n: 18, belah: 2 });
         zirah(MERAH, [[8.44, 0.66, 0.72, 3.48, 0, -66, 2], [8.85, 0.76, 0.80, 3.35, 0, -62, 0], [9.2, 0.72, 0.76, 3.23, 0, -50, 4]], { t: 0.15, n: 12 });
         zirah(EMAS, [[8.92, 0.98, 1.02, 3.32, 0, 24, 66], [9.24, 0.96, 1.00, 3.22, 0, 26, 64]], { t: 0.07, n: 8, m: 1 }); zirah(HITAM, [[9.0, 1.02, 1.06, 3.30, 0, 38, 50], [9.12, 1.02, 1.06, 3.26, 0, 38, 50]], { t: 0.08, kecil: true, potong: 0 });
         piston([2.92, 9.0, 0.52], [3.28, 8.0, 0.42], 0.10); piston([2.92, 9.0, -0.52], [3.28, 8.0, -0.42], 0.10);
         for (const y of [8.10, 8.24]) di(3.59, y, 0, () => gelang(0.62, 0.07, 0.045, ABU, { n: 28 }));
-        sendi(...SIKU, 0.60, GELAP); poroskan(SIKU[0] + 0.62, SIKU[1] + 0.06, 0, 0.46);
+        });
+        sendi(...SIKU, 0.64, GELAP); poroskan(SIKU[0] + 0.66, SIKU[1] + 0.06, 0, 0.46);
         // Cincin pengunci: tertutup lengan bawah, menyala setelah tinjunya lepas
-        di(SIKU[0] + 0.04, SIKU[1] - 0.42, 0, () => { gelang(0.60, 0.12, 0.12, PERAK, { n: 32 }); gelang(0.46, 0.05, 0.06, JINGGA, { n: 28, y: -0.08, nyala: 1 }); tabung([[0.04, 0.40], [-0.10, 0.34], [-0.10, 0.02]], 26, GELAP, { rusuk: 0, sabuk: 0 }); tabung([[-0.09, 0.24], [-0.15, 0.18], [-0.15, 0.02]], 22, JINGGA, { rusuk: 0, sabuk: 0, nyala: 1 }); for (let i = 0; i < 6; i++) miring('y', i * PI / 3, () => di(0, 0, 0.70, () => badan([[-0.12, 0.09, 0.07], [0.12, 0.07, 0.06]], ABU))); });
+        di(SIKU[0] + 0.04, SIKU[1] - 0.46, 0, () => { gelang(0.60, 0.12, 0.12, PERAK, { n: 32 }); gelang(0.46, 0.05, 0.06, JINGGA, { n: 28, y: -0.08, nyala: 1 }); tabung([[0.04, 0.40], [-0.10, 0.34], [-0.10, 0.02]], 26, GELAP, { rusuk: 0, sabuk: 0 }); tabung([[-0.09, 0.24], [-0.15, 0.18], [-0.15, 0.02]], 22, JINGGA, { rusuk: 0, sabuk: 0, nyala: 1 }); for (let i = 0; i < 6; i++) miring('y', i * PI / 3, () => di(0, 0, 0.70, () => badan([[-0.12, 0.09, 0.07], [0.12, 0.07, 0.06]], ABU))); });
       });
       /* ---- Lengan bawah: rumah roket dengan tiga corong di pangkal, dan kepalan ---- */
-      bagian(7 + k, () => {
+      bagian(7 + k, () => dalam(PETA.bawah, () => {
         const X = 3.99; lonjong([[5.45, 0.62, 0.66, X + 0.08, 0.06], [6.0, 0.86, 0.90, X + 0.06, 0.04], [6.8, 0.94, 0.98, X, 0.02], [7.22, 0.78, 0.82, X - 0.10], [7.26, 0.2, 0.2, X - 0.10]], HITAM, { n: 22, m: 2 });
         for (let i = 0; i < 3; i++) { const q = i / 3 * 2 * PI + 0.5; di(X - 0.12 + Math.sin(q) * 0.42, 7.86, Math.cos(q) * 0.42, () => miring('x', PI, () => corong(0.31, 0.66))); }
         di(X - 0.10, 7.42, 0, () => gelang(0.92, 0.10, 0.12, PERAK, { n: 32 }));
@@ -265,10 +275,17 @@ const GAMA = (() => {
             di(0.44, -0.52, z, () => badan([[-0.24, 0.21, 0.155], [0.02, 0.27, 0.175], [0.26, 0.21, 0.155]], MERAH, 0.4)); di(0.44, -0.30, z, () => miring('x', PI / 2, () => tabung([[-0.17, 0.13], [0.17, 0.13]], 12, ABU, { rusuk: 0, sabuk: 0 }))); di(0.05, -0.75, z, () => miring('z', 0.12, () => badan([[-0.14, 0.27, 0.15], [0.10, 0.29, 0.165]], i % 2 ? ABU : GELAP, 0.4))); di(-0.42, -0.50, z * 0.96, () => badan([[-0.24, 0.14, 0.15], [0.20, 0.17, 0.16]], MERAH, 0.4)); }
           selang([[-0.30, 0.20, 0.68], [-0.42, -0.10, 0.88], [-0.40, -0.42, 0.78]], [0.20, 0.20, 0.15], ABU, { n: 14, m: 4 }); di(-0.42, -0.10, 0.96, () => miring('x', 0.25, () => badan([[-0.22, 0.20, 0.12], [0.18, 0.22, 0.14]], MERAH, 0.4)));
         });
-      });
+        // Perisai emas di sisi luar: tiga lempeng bertumpuk di dudukan baja, dengan dua mulut penembak di ujung bawahnya
+        zirah(ABU, [[5.36, 1.14, 1.02, X + 0.12, 0.05, 48, 132], [6.4, 1.34, 1.22, X + 0.08, 0.04, 46, 134], [7.5, 1.30, 1.18, X + 0.02, 0.02, 50, 130]], { t: 0.12, n: 12, m: 2, kotak: 3 });
+        const lempeng1 = (y0, y1, d, w, warna = EMAS) => zirah(warna, [[y0, 1.30 + d, 1.10 + d, X + 0.09, 0.04, 90 - w, 90 + w], [y1, 1.30 + d, 1.10 + d, X + 0.04, 0.02, 90 - w, 90 + w]], { t: 0.18, n: 12, m: 1, kotak: 4.2, potong: 0.09 });
+        lempeng1(5.02, 5.66, 0.04, 40); lempeng1(5.60, 7.16, 0.10, 46); lempeng1(7.10, 8.02, 0.04, 42); for (const y of [5.80, 6.76, 7.34]) lempeng1(y, y + 0.16, 0.17, y > 7 ? 34 : 38, EMAS_TUA);
+        zirah(GELAP, [[6.08, 1.60, 1.40, X + 0.07, 0.03, 80, 100], [6.62, 1.60, 1.40, X + 0.06, 0.03, 80, 100]], { t: 0.05, kecil: true, potong: 0 }); kisi(6.16, 6.56, 1.62, 1.42, X + 0.065, 0.03, 85, 95, 2, 0.05, JINGGA, 1);
+        for (const z of [-0.36, 0.44]) di(X + 1.34, 5.10, z, () => { tabung([[0.10, 0.20], [-0.10, 0.20], [-0.12, 0.15]], 16, ABU, { rusuk: 0, sabuk: 0 }); tabung([[-0.08, 0.14], [-0.13, 0.12], [-0.13, 0.02]], 14, PIJAR, { rusuk: 0, sabuk: 0, nyala: 1 }); });
+      }));
       /* ---- Paha ---- */
       bagian(9 + k, () => {
-        selang([PINGGUL, [1.42, 4.65, 0.06], LUTUT], [0.64, 0.68, 0.52], HITAM, { n: 26, m: 5 }); poroskan(PINGGUL[0] + 0.74, PINGGUL[1] - 0.02, 0, 0.52);
+        poroskan(PINGGUL[0] + 0.84, PINGGUL[1] - 0.02, 0, 0.56); dalam(PETA.paha, () => {
+        selang([PINGGUL, [1.42, 4.65, 0.06], [1.62, 3.55, 0.12]], [0.64, 0.68, 0.52], HITAM, { n: 26, m: 5 });
         zirah(MERAH, [[4.10, 0.82, 0.88, 1.52, 0.08, -50, 74], [4.55, 0.96, 1.0, 1.44, 0.06, -52, 78], [5.0, 1.0, 1.02, 1.36, 0.04, -48, 78], [5.36, 0.94, 0.96, 1.32, 0.03, -34, 60]], { t: 0.20, n: 20, belah: 2 });
         zirah(MERAH, [[4.10, 0.82, 0.88, 1.52, 0.06, 84, 150], [4.7, 0.98, 1.0, 1.42, 0.05, 86, 154], [5.10, 0.98, 0.98, 1.36, 0.03, 100, 150]], { t: 0.19, n: 14, m: 4 });
         zirah(MERAH, [[4.15, 0.80, 0.86, 1.52, 0.06, 158, 226], [4.7, 0.92, 0.96, 1.42, 0.05, 160, 226], [5.2, 0.86, 0.90, 1.34, 0.02, 158, 220]], { t: 0.17, n: 12, m: 3 });
@@ -276,10 +293,12 @@ const GAMA = (() => {
         zirah(MARUN, [[4.42, 1.16, 1.20, 1.46, 0.07, 28, 58], [5.0, 1.21, 1.22, 1.37, 0.04, 24, 62]], { t: 0.07, n: 8, m: 2 });
         piston([0.86, 5.05, 0.42], [1.16, 3.9, 0.46], 0.12); piston([0.86, 5.05, -0.36], [1.16, 3.9, -0.32], 0.12);
         for (const y of [3.80, 3.92]) di(1.56, y, 0.10, () => gelang(0.68, 0.07, 0.045, ABU, { n: 28 }));
+        });
       });
       /* ---- Betis: rangka baja, lutut berpelindung, dan zirah depan. Belakangnya ditutup pod roket (rancangModul) ---- */
       bagian(11 + k, () => {
-        sendi(...LUTUT, 0.62, GELAP); poroskan(LUTUT[0] + 0.58, LUTUT[1], LUTUT[2] - 0.05, 0.50);
+        sendi(...LUTUT, 0.72, GELAP); poroskan(LUTUT[0] + 0.68, LUTUT[1], LUTUT[2] - 0.05, 0.58); poroskan(PERGELANGAN[0] + 0.66, PERGELANGAN[1], PERGELANGAN[2], 0.46);
+        dalam(PETA.betis, () => {
         zirah(MERAH, [[3.02, 0.52, 0.94, 1.63, 0.14, -46, 46], [3.40, 0.68, 1.04, 1.62, 0.14, -56, 56], [3.80, 0.66, 1.00, 1.60, 0.14, -54, 54], [4.12, 0.50, 0.84, 1.59, 0.14, -44, 44]], { t: 0.19, n: 14, m: 4, kotak: 2.8 }); // pelindung lutut
         zirah(EMAS, [[3.80, 0.38, 1.22, 1.60, 0.14, -60, 60], [4.08, 0.34, 1.10, 1.59, 0.14, -60, 60]], { t: 0.10, n: 6, m: 1, kotak: 3 }); zirah(ABU, [[2.98, 0.18, 1.18, 1.63, 0.14, -60, 60], [3.26, 0.18, 1.24, 1.62, 0.14, -60, 60]], { t: 0.09, n: 5, m: 1, kotak: 3 });
         // Rangka dalam yang terlihat saat podnya lepas
@@ -289,11 +308,11 @@ const GAMA = (() => {
         zirah(MERAH, [[1.36, 0.96, 1.06, 1.80, -0.02, -58, 58], [1.8, 1.02, 1.14, 1.78, 0.0, -62, 62], [2.4, 1.02, 1.16, 1.72, 0.02, -62, 62], [2.84, 0.90, 1.06, 1.67, 0.06, -52, 52]], { t: 0.20, n: 20, belah: 2 });
         zirah(MERAH, [[1.50, 0.36, 1.34, 1.79, 0.0, -56, 56], [2.0, 0.42, 1.42, 1.75, 0.02, -56, 56], [2.55, 0.34, 1.40, 1.70, 0.04, -50, 50]], { t: 0.10, n: 8, m: 3, kotak: 3 });
         zirah(MERAH, [[1.06, 0.80, 0.92, 1.81, -0.04, -70, 70], [1.34, 0.92, 1.02, 1.80, -0.03, -76, 76]], { t: 0.17, n: 18, m: 1 }); zirah(EMAS, [[1.30, 0.95, 1.05, 1.80, -0.03, -74, 74], [1.40, 0.97, 1.08, 1.80, -0.02, -74, 74]], { t: 0.21, n: 18, m: 1, potong: 0.02 });
-        poroskan(PERGELANGAN[0] + 0.56, PERGELANGAN[1], PERGELANGAN[2], 0.40);
+        });
       });
       /* ---- Kaki: jari baja, punggung kaki emas, suspensi di pergelangan ---- */
       bagian(13 + k, () => {
-        const X = 1.86; sendi(...PERGELANGAN, 0.56, GELAP);
+        const X = 1.86; sendi(...PERGELANGAN, 0.68, GELAP); dalam(PETA.kaki, () => {
         lonjong([[0.0, 0.98, 1.50, X, 0.34], [0.10, 1.08, 1.62, X, 0.34], [0.26, 1.05, 1.58, X, 0.34]], HITAM, { n: 40, m: 3, kotak: 3.6 });
         lonjong([[0.24, 0.98, 1.46, X, 0.36], [0.50, 0.92, 1.32, X, 0.28], [0.85, 0.74, 0.95, X, 0.08], [1.12, 0.56, 0.62, X, -0.05]], GELAP, { n: 32, kotak: 3 });
         for (let i = 0; i < 3; i++) { const x = X + (i - 1) * 0.64; di(x, 0.30, 1.86, () => { badan([[-0.28, 0.27, 0.34], [0.02, 0.29, 0.36], [0.26, 0.22, 0.24, 0, -0.08]], MERAH, 0.4); di(0, -0.12, 0.30, () => badan([[-0.16, 0.18, 0.20], [0.10, 0.14, 0.12, 0, -0.04]], ABU, 0.4)); }); di(x, 0.46, 1.50, () => miring('z', PI / 2, () => tabung([[-0.24, 0.17], [0.24, 0.17]], 14, GELAP, { rusuk: 0, sabuk: 0 }))); }
@@ -302,29 +321,32 @@ const GAMA = (() => {
         for (const q of [1, -1]) { zirah(MERAH, [[0.26, 1.04, 1.52, X, 0.30, q * 54, q * 126], [0.60, 0.98, 1.32, X, 0.24, q * 56, q * 128], [0.92, 0.84, 0.98, X, 0.08, q * 60, q * 124]], { t: 0.17, n: 14, m: 3, kotak: 3.2 }); piston([X + q * 0.62, 0.72, 0.52], [X + q * 0.44, 1.36, 0.30], 0.09); }
         zirah(MERAH, [[0.26, 0.98, 1.50, X, 0.34, 136, 224], [0.70, 0.90, 1.20, X, 0.20, 136, 224], [1.05, 0.72, 0.86, X, 0.0, 138, 222]], { t: 0.18, n: 14, m: 3, kotak: 3 }); zirah(ABU, [[0.12, 0.62, 1.60, X, 0.32, 146, 214], [0.44, 0.58, 1.52, X, 0.28, 148, 212]], { t: 0.24, n: 8, m: 1, kotak: 3 });
         di(X, 0.02, 0.30, () => { tabung([[0.02, 0.46], [-0.03, 0.42]], 28, JINGGA, { rusuk: 0, sabuk: 0, nyala: 1 }); api(1.0); });
+        });
       });
     });
   }
 
   /* ---- Modul lepas: pod roket betis dan semua sirip lipat. Letaknya diatur gerakModul ---- */
-  const BETIS = [1.74, 2.2, -0.62]; // titik tengah pod kanan
+  const BETIS = petakan(PETA.betis, [1.74, 2.2, -0.62]); const CORONG = petakan(PETA.betis, [1.78, 1.12, -1.05]); const LUBANG = 0.48; // titik tengah pod kanan
   function rancangModul(alat) {
-    const { kembar, di, miring, gelang, bagian, api, zirah, corong, kisi, lempeng, badan, lonjong } = perkakas(alat);
+    const { kembar, di, miring, gelang, bagian, api, zirah, corong, kisi, lempeng, badan, lonjong, dalam } = perkakas(alat);
     kembar((s) => {
       const k = s > 0 ? 0 : 1;
       bagian(k, () => {
+        dalam(PETA.betis, () => {
         lonjong([[1.62, 0.62, 0.50, 1.78, -0.42], [2.1, 0.78, 0.66, 1.75, -0.40], [2.7, 0.76, 0.62, 1.70, -0.36], [3.05, 0.50, 0.42, 1.66, -0.28]], HITAM, { n: 24, m: 2 });
         zirah(MERAH, [[1.62, 0.98, 1.02, 1.79, -0.10, 72, 132], [2.1, 1.08, 1.16, 1.75, -0.10, 70, 134], [2.65, 1.04, 1.10, 1.70, -0.06, 72, 134], [3.05, 0.82, 0.86, 1.66, -0.02, 80, 130]], { t: 0.20, n: 14 });
         zirah(MERAH, [[1.62, 0.98, 1.02, 1.79, -0.10, 228, 288], [2.1, 1.08, 1.16, 1.75, -0.10, 226, 290], [2.65, 1.04, 1.10, 1.70, -0.06, 226, 288], [3.05, 0.82, 0.86, 1.66, -0.02, 230, 280]], { t: 0.20, n: 14 });
         zirah(MERAH, [[1.95, 0.98, 1.20, 1.76, -0.16, 142, 218], [2.4, 1.04, 1.26, 1.72, -0.12, 140, 220], [2.85, 0.90, 1.06, 1.68, -0.06, 142, 218], [3.12, 0.66, 0.78, 1.66, -0.02, 146, 214]], { t: 0.20, n: 14, belah: 2 });
         zirah(EMAS, [[1.52, 0.98, 1.02, 1.79, -0.11, 76, 284], [1.70, 1.02, 1.08, 1.78, -0.11, 74, 286]], { t: 0.21, n: 32, m: 1, potong: 0.02 }); kisi(2.10, 2.60, 1.30, 1.36, 1.73, -0.08, 88, 112, 4, 0.05);
-        for (const x of [-0.42, 0.42]) di(1.78 + x, 1.12, -1.05, () => miring('x', 0.42, () => corong(0.42, 0.95)));
+        });
+        for (const x of [-LUBANG, LUBANG]) di(CORONG[0] + x, CORONG[1], CORONG[2], () => miring('x', 0.42, () => corong(0.48, 1.25)));
       });
     });
     const sirip = (l, t) => { lempeng([[0, -0.10], [l * 0.55, t * 0.35], [l, t * 0.80], [l * 1.02, t * 1.12], [0.10, t * 0.86], [0, t * 0.80]], 0.05, PERAK); lempeng([[l * 0.70, t * 0.50], [l * 1.0, t * 0.78], [l * 1.04, t * 1.14], [l * 0.74, t * 1.05]], 0.065, MERAH); di(0.02, 0.05, 0, () => badan([[-0.16, 0.09, 0.09], [0.30, 0.09, 0.09]], ABU)); };
     for (let i = 2; i < 6; i++) bagian(i, () => sirip(1.15, 1.30)); for (let i = 6; i < 12; i++) bagian(i, () => sirip(1.25, 1.45));
     for (const i of [12, 13]) bagian(i, () => { for (let j = 0; j < 3; j++) { const q = j / 3 * 2 * PI + 0.5; di(Math.sin(q) * 0.42, 0, Math.cos(q) * 0.42, () => api(0.62)); } });
-    for (const i of [14, 15]) bagian(i, () => { for (const x of [-0.42, 0.42]) di(x, 0, 0, () => api(0.80)); });
+    for (const i of [14, 15]) bagian(i, () => { for (const x of [-LUBANG, LUBANG]) di(x, 0, 0, () => api(0.90)); });
   }
 
   /* Sikap. Sudut ke depan dan ke luar bernilai positif. Urutan:
@@ -368,9 +390,9 @@ const GAMA = (() => {
   function pegas(kini, laju, tuju, dt, cepat = 1) {
     for (let i = 0; i < N; i++) { const k = KAKU[i] * cepat; laju[i] += ((tuju[i] - kini[i]) * k - laju[i] * 2 * Math.sqrt(k) * 0.80) * dt; kini[i] += laju[i] * dt; }
   }
-  /** Menulis 16 matriks. awal: letak dan putaran seluruh tubuh; telapak di y = 0 dipindah supaya pusatnya di titik asal. */
+  /** Menulis 16 matriks. awal: letak dan putaran seluruh tubuh; PUSAT dipindah ke titik asal. */
   function gerak(T, q, awal = ROBOT.SATU) {
-    const badan = rangkai(awal, pindah(0, q[27] - PUSAT, 0), poros([0, 5.75, 0], RY(q[2]), RZ(-q[1]), RX(q[0]))); const taruh = (no, m) => { T.set(m, no * 16); return m; };
+    const badan = rangkai(awal, pindah(0, q[27] * 1.44 - PUSAT, 0), poros([0, 5.75, 0], RY(q[2]), RZ(-q[1]), RX(q[0]))); const taruh = (no, m) => { T.set(m, no * 16); return m; };
     taruh(0, badan);
     const perut = taruh(1, kali(badan, poros(PINGGANG, RY(q[5] * 0.45), RZ(-q[4] * 0.5), RX(q[3] * 0.5))));
     const dada = taruh(15, rangkai(perut, poros(DADA, RY(q[5] * 0.55), RZ(-q[4] * 0.5), RX(q[3] * 0.5)), pindah(0, q[28] * 0.10, q[28] * 0.06)));
@@ -390,11 +412,11 @@ const GAMA = (() => {
   function gerakModul(M, T, { sirip = [0, 0], siripKaki = 0, api = [0, 0], apiKaki = [0, 0], betis = [null, null] } = {}) {
     const ambil = (no) => [...T.subarray(no * 16, no * 16 + 16)]; const taruh = (no, m) => M.set(m, no * 16);
     for (const [k, s] of [[0, 1], [1, -1]]) {
-      const pod = betis[k] || ambil(11 + k); taruh(k, pod); const lengan = ambil(7 + k); const x = (v) => v * s; const putar = (q) => RY(s > 0 ? q : PI - q);
+      const pod = betis[k] || ambil(11 + k); taruh(k, pod); const lengan = ambil(7 + k); const x = (v) => v * s; const di = (peta, p) => { const q = petakan(PETA[peta], p); return [q[0] * s, q[1], q[2]]; }; const putar = (q) => RY(s > 0 ? q : PI - q);
       const lipat = (induk, p, q, u, besar) => rangkai(induk, pindah(...p), putar(q), RZ((1 - u) * 1.35), skala(Math.max(0.001, besar * Math.min(1, 0.25 + u) * (u > 0.02 ? 1 : 0))));
-      taruh(2 + k, lipat(pod, [x(2.72), 2.0, -0.45], 0.35, siripKaki, 1)); taruh(4 + k, lipat(pod, [x(1.75), 2.05, -1.45], PI / 2, siripKaki, 1));
-      [[1.12, 0, 0], [0, 1.16, -PI / 2], [0, -1.12, PI / 2]].forEach(([dx, dz, q], i) => taruh(6 + i * 2 + k, lipat(lengan, [x(3.97 + dx), 6.62, dz], q, sirip[k], 1)));
-      taruh(12 + k, rangkai(lengan, pindah(x(3.87), 7.90, 0), RX(PI), skala(api[k]))); taruh(14 + k, rangkai(pod, pindah(x(1.78), 1.12, -1.05), RX(0.42), skala(apiKaki[k])));
+      taruh(2 + k, lipat(pod, di('betis', [2.72, 2.0, -0.45]), 0.35, siripKaki, 1.3)); taruh(4 + k, lipat(pod, di('betis', [1.75, 2.05, -1.45]), PI / 2, siripKaki, 1.3));
+      [[1.52, 0, 0], [0, 1.16, -PI / 2], [0, -1.12, PI / 2]].forEach(([dx, dz, q], i) => taruh(6 + i * 2 + k, lipat(lengan, di('bawah', [3.97 + dx, 6.62, dz]), q, sirip[k], 1.1)));
+      taruh(12 + k, rangkai(lengan, pindah(...di('bawah', [3.87, 7.90, 0])), RX(PI), skala(api[k] * 1.12))); taruh(14 + k, rangkai(pod, pindah(x(CORONG[0]), CORONG[1], CORONG[2]), RX(0.42), skala(apiKaki[k])));
     }
   }
   /** Matriks tegak lurus di antara A dan B. */
@@ -408,5 +430,6 @@ const GAMA = (() => {
     return rangkai([...X, 0, ...Y, 0, ...Z, 0, ...letak, 1], RY(guling), pindah(...pangkal.map((v) => -v)));
   }
   const PANGKAL = { lengan: SIKU, betis: BETIS };
-  return { rancang, rancangModul, SIKAP, UNTUK, NAMA, N, gerak, gerakModul, antaraM, hadapkan, PANGKAL, napas, cermin, pegas, TINGGI, PUSAT };
+  const KEPALAN = petakan(PETA.bawah, [4.15, 4.2, 0.1]);
+  return { KEPALAN, rancang, rancangModul, SIKAP, UNTUK, NAMA, N, gerak, gerakModul, antaraM, hadapkan, PANGKAL, napas, cermin, pegas, TINGGI, PUSAT };
 })();
