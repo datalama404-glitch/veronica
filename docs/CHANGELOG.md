@@ -1,5 +1,11 @@
 # Changelog VERONICA
 
+## 2026-12-30: Server devel
+
+- `tests/server-lokal.js` menyimpan datanya di `data-lokal.json` (tidak ikut git), jadi akun dan isi devel tetap ada setelah dijalankan ulang.
+- `gas/Code.gs` yang berubah langsung dipakai server devel. Kalau kodenya salah, yang lama tetap jalan.
+- Nomor versi di devel diberi tanda "devel". Situs production tidak berubah.
+
 ## 2026-12-30: Versi 1.9.0
 
 **`gas/Code.gs` berubah.** Pasang ulang di Apps Script, jalankan `setup` (membuat sheet `KONTEN`), lalu deploy versi baru.

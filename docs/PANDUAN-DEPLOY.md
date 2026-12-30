@@ -88,6 +88,18 @@ Pakai data contoh dulu. Simpan password asli setelah semuanya lolos, lalu langsu
 
 ## E. Memperbarui
 
+### Devel dan production
+
+|               | Devel                              | Production                               |
+| ------------- | ---------------------------------- | ---------------------------------------- |
+| Alamat        | `http://localhost:8123`            | situs di GitHub Pages                    |
+| Menjalankan   | `node tests/server-lokal.js`       | terbit sendiri setelah push ke GitHub    |
+| `gas/Code.gs` | dipakai otomatis begitu disimpan   | ditempel di Apps Script, lalu versi baru |
+| Data          | `data-lokal.json` di komputer ini  | Google Sheets                            |
+
+Akun dan isinya terpisah. Coba dulu di devel, baru push. Devel ditandai tulisan "devel" di samping nomor versi. Pakai data contoh saja di devel: `data-lokal.json` tidak ikut git, tetapi juga tidak ikut dicadangkan.
+
+
 | Yang berubah            | Yang dilakukan                                                                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | File di `web/`          | Naikkan nomor versi di bagian `footer` pada `web/index.html`, lalu commit dan push. Publikasi berjalan otomatis.                           |
