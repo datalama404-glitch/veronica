@@ -1,5 +1,15 @@
 # Changelog VERONICA
 
+## 2026-12-31: Versi 2.1.1
+
+- Kepala dan kaki halaman di HP dan tablet (sampai lebar 1120 px) dibuat menurut dua gambar pemilik: bingkai logam terang, jendela kaca biru tembus pandang (latar halaman terlihat di baliknya), pelat logo segi enam di tengah, dan garis merah menyala. Kaki halaman adalah cerminnya, dengan lambang V di tengah. Tampilan PC tidak berubah.
+- Kepala menjadi 72 px (sebelumnya 64 px) dan kaki 56 px.
+- Di ukuran itu, tombol Pengaturan dan Logout menjadi ikon di dudukan kanan; Musik dan Suara di dudukan kiri. Untuk pengunjung, Musik di kiri dan Suara di kanan.
+- Nama user tidak tampil di kepala halaman pada layar yang lebih sempit dari 600 px. Tulisan VERONICA di kaki halaman tidak tampil di bawah 480 px.
+- Tombol "Kembali" di kartu menu, Portfolio, Assignments, dan Pengaturan memakai bingkai logam bercahaya dengan panah sirkuit, di PC dan HP.
+- Semua judul di dalam kartu (menu, Portfolio, brankas, Pengaturan, dan dialog) berhuruf besar warna cahaya, dengan siku dan titik menyala di kirinya. Di Portfolio, "Kembali ke formasi" disingkat menjadi "Kembali".
+- Berkas baru: `web/nav-sisi.svg`, `web/nav-tengah.svg`, `web/nav-pod.svg`, `web/kaki-sisi.svg`, `web/kaki-tengah.svg`, `web/bingkai-kembali.svg`, dan `web/panah-kembali.svg`. `gas/Code.gs` tidak berubah.
+
 ## 2026-12-30: Versi 2.1.0
 
 - GAMA lebih tinggi menurut masukan pemilik: paha, betis, dan sepatunya lebih panjang dan besar, sehingga kakinya kini sekitar separuh tinggi badan. Lengannya ikut lebih panjang. Bentuk badan dan kepalanya tetap.

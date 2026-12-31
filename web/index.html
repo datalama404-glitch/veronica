@@ -236,8 +236,8 @@
     <span class="user" id="nama-user"></span>
     <button type="button" class="tombol-musik" aria-label="Musik latar" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5H6l4.5 4v-13L6 9.5z"/><path class="gelombang" d="M15.6 16.2V7.6l5.6-1.4v8.4M15.6 16.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM21.2 14.6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path class="silang" d="M15 9.5l5 5M20 9.5l-5 5"/></svg></button>
     <button type="button" class="tombol-suara" aria-label="Suara" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="gelombang" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-    <button type="button" id="tombol-atur">Pengaturan</button>
-    <button type="button" id="tombol-keluar">Logout</button>
+    <button type="button" id="tombol-atur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>Pengaturan</span></button>
+    <button type="button" id="tombol-keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5.500v16H13M10 12h10M16.500 8.500L20 12l-3.500 3.500"/></svg><span>Logout</span></button>
   </header>
 
   <main class="isi beranda" data-halaman="beranda" data-fase="diam" data-tubuh="veronica" hidden>
@@ -261,7 +261,7 @@
       <button type="button" id="fusi-lewati">Lewati</button>
     </div>
     <article class="isi-portfolio kartu-info" data-kartu="about" aria-labelledby="judul-about" hidden>
-      <header><p>About</p><button type="button" class="biasa" data-tutup-kartu>Kembali</button></header>
+      <header><p>About</p><button type="button" class="biasa kembali" data-tutup-kartu>Kembali</button></header>
       <div class="gulir"><div data-konten="about">
         <h1 id="judul-about" tabindex="-1">Penjaga rahasia yang tidak bisa membacanya</h1>
         <p class="pembuka">VERONICA adalah brankas password dan ruang pamer karya dalam satu tempat. Setiap isi dikunci di perangkat Anda sebelum dikirim, jadi server hanya menyimpan data yang tidak bisa dibukanya.</p>
@@ -282,7 +282,7 @@
       </div></div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="profile" aria-labelledby="judul-profile" hidden>
-      <header><p>Profile</p><button type="button" class="biasa" data-tutup-kartu>Kembali</button></header>
+      <header><p>Profile</p><button type="button" class="biasa kembali" data-tutup-kartu>Kembali</button></header>
       <div class="gulir"><div data-konten="profile">
         <h1 id="judul-profile" tabindex="-1">VERONICA</h1>
         <p class="pembuka">Robot penjaga dengan empat modul zirah yang mengelilingi satu reaktor. Tenang saat berjaga, dan setiap tugas punya wujudnya sendiri.</p>
@@ -295,7 +295,7 @@
       </div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="contact" aria-labelledby="judul-contact" hidden>
-      <header><p>Contact</p><button type="button" class="biasa" data-tutup-kartu>Kembali</button></header>
+      <header><p>Contact</p><button type="button" class="biasa kembali" data-tutup-kartu>Kembali</button></header>
       <div class="gulir"><div data-konten="contact">
         <h1 id="judul-contact" tabindex="-1">Hubungi pengembang</h1>
         <p class="pembuka">Ada pertanyaan, saran, atau menemukan masalah? Kirim lewat GitHub. Pesannya terbuka untuk umum, jadi jangan menulis password atau data pribadi.</p>
@@ -307,7 +307,7 @@
       </div></div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="shoutbox" aria-labelledby="judul-shoutbox" hidden>
-      <header><p>Shoutbox</p><button type="button" class="biasa" data-tutup-kartu>Kembali</button></header>
+      <header><p>Shoutbox</p><button type="button" class="biasa kembali" data-tutup-kartu>Kembali</button></header>
       <div class="gulir">
         <div data-konten="shoutbox"><h1 id="judul-shoutbox" tabindex="-1">Tinggalkan pesan</h1></div>
         <div class="dua">
@@ -384,7 +384,7 @@
       <article class="isi-portfolio" id="isi-portfolio" aria-labelledby="pf-judul" hidden>
         <header>
           <p id="pf-robot"></p>
-          <button type="button" class="biasa" id="pf-tutup">Kembali ke formasi</button>
+          <button type="button" class="biasa kembali" id="pf-tutup" aria-label="Kembali ke formasi">Kembali</button>
         </header>
         <div id="pf-isi">
           <button type="button" class="pf-lihat" id="pf-lihat">
@@ -482,7 +482,7 @@
       <p class="pesan" id="pesan-item" role="alert"></p>
       <div class="aksi">
         <button type="submit" class="utama">Simpan</button>
-        <button type="button" class="biasa" data-kembali>Batal</button>
+        <button type="button" class="biasa kembali" data-kembali>Batal</button>
         <button type="button" class="hapus" id="hapus-item">Hapus item</button>
       </div>
     </form>
@@ -498,7 +498,7 @@
       <p class="status" id="konten-status" role="status"></p>
       <ul class="daftar" id="konten-daftar"></ul>
       <div class="aksi">
-        <button type="button" class="biasa" data-kembali>Kembali</button>
+        <button type="button" class="biasa kembali" data-kembali>Kembali</button>
         <button type="button" class="hapus" id="konten-bawaan">Kembalikan ke isi bawaan</button>
       </div>
     </div>
@@ -532,7 +532,7 @@
       <p class="pesan" role="alert"></p>
       <div class="aksi">
         <button type="submit" class="utama">Simpan</button>
-        <button type="button" class="biasa" data-kembali>Batal</button>
+        <button type="button" class="biasa kembali" data-kembali>Batal</button>
       </div>
     </form>
   </main>
@@ -610,7 +610,7 @@
       </details>
     </section>
 
-    <div class="aksi"><button type="button" class="biasa" data-kembali>Kembali</button></div>
+    <div class="aksi"><button type="button" class="biasa kembali" data-kembali>Kembali</button></div>
   </main>
 
   <dialog id="dialog-tanya" aria-labelledby="tanya-judul">
@@ -662,7 +662,7 @@
       <div><dt>Master password</dt><dd>Tidak dikirim</dd></div>
       <div><dt>Kunci otomatis</dt><dd>5 menit</dd></div>
     </dl>
-    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 2.1.0</span></p>
+    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 2.1.1</span></p>
     <p class="kaki-tab" aria-hidden="true"><time data-tanggal></time></p>
     <p class="kaki-tab" aria-hidden="true"><time data-pukul></time></p>
     <p class="kaki-sisi">Data terenkripsi</p>

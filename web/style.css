@@ -343,6 +343,13 @@ input:autofill { box-shadow: inset 0 0 0 60px var(--isian); -webkit-text-fill-co
 .ikon { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .biasa, .hapus { flex: none; height: 44px; padding: 0 16px; color: var(--tinta); background: var(--permukaan); border: 1px solid var(--garis-terang); border-radius: 3px; }
 .biasa:hover { background: var(--angkat); }
+/* Tombol Kembali: bingkai logam dengan garis cahaya di dalamnya */
+button.kembali, .isi-portfolio button.kembali { position: relative; display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px 0 18px; font: 700 1.0625rem/1 var(--teknik); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: #b9f2ff; text-shadow: 0 0 10px rgb(80 215 255 / .75); border: 0 solid transparent; border-image: url(bingkai-kembali.svg) 24 fill / 24px; border-radius: 0; background: none; transition: filter .2s, color .2s; }
+button.kembali::before { content: ""; width: 30px; height: 22px; background: url(panah-kembali.svg) no-repeat; transition: transform .2s; }
+button.kembali:hover { color: #fff; filter: brightness(1.25); }
+button.kembali:hover::before { transform: translateX(-3px); }
+button.kembali:active { filter: brightness(.9); }
+button.kembali:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .isi { max-width: 860px; margin: 0 auto; padding: 24px; }
 .bidang, .sempit form:is(#form-item, #form-konten), #halaman-atur {
   position: relative; border: solid transparent; border-width: 26px 28px; border-image: url(bingkai-logam.svg) 36 fill; border-image-width: 36px;
@@ -392,12 +399,30 @@ input:autofill { box-shadow: inset 0 0 0 60px var(--isian); -webkit-text-fill-co
 .bilah button:hover { background: rgb(60 140 215 / .7); }
 .bilah :focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 
-@media (max-width: 480px) {
-  .bilah { gap: 6px; }
-  .bilah .merek-nama { display: none; }
-  .bilah button { padding: 0 12px; }
-  .bilah :is(.tombol-suara, .tombol-musik) { width: 40px; padding: 0; background: none; }
+/* HP dan tablet: bingkai logam berjendela kaca biru, pelat logo segi enam di tengah, ikon tombol di dudukan kiri dan kanan */
+@media (min-width: 1121px) { :is(#tombol-atur, #tombol-keluar) svg { display: none; } }
+@media (max-width: 1120px) {
+  .bilah { --t: min(44px, 25vw - 47px); --p: max(5px, 1.4vw); --n: 2; height: 72px; padding: 0; background: none; backdrop-filter: none; border: 0; }
+  body.tamu .bilah { --n: 1; }
+  .bilah::before, .bilah::after { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: 50%; height: 158px; pointer-events: none; border: 0 solid transparent; border-image: url(nav-sisi.svg) 0 100 0 40 fill / 0 100px 86px 40px; background: url(nav-pod.svg) var(--p) 31px / calc(var(--n) * var(--t) + 8px) 31px no-repeat, linear-gradient(90deg, #f4f8fb, #8f9dad) 0 72px / 3px 86px no-repeat; mask: linear-gradient(#000 72px, transparent); }
+  .bilah::after { left: auto; right: 0; transform: scaleX(-1); }
+  .bilah > img { position: absolute; z-index: 1; left: calc(50% - 62px); top: 14px; width: 27px; height: 27px; }
+  .bilah .merek-nama { position: absolute; left: calc(50% - 100px); top: 0; width: 200px; height: 72px; padding: 11px 37px 0 65px; pointer-events: none; background: url(nav-tengah.svg); font-size: 1.1875rem; line-height: 34px; text-align: center; white-space: nowrap; text-shadow: 0 1px 0 #04122e, 0 0 12px rgb(124 196 245 / .6); }
+  .bilah button { position: absolute; top: 24px; width: var(--t); height: 44px; padding: 0; background: none; }
+  .bilah button:hover { background: none; }
+  .bilah button:hover svg { stroke: #9be4ff; }
+  .bilah :is(#tombol-atur, #tombol-keluar) { display: grid; place-items: center; }
+  .bilah button svg { display: block; width: 21px; height: 21px; margin: auto; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #04163a); }
+  .bilah button[aria-pressed="false"] svg { stroke: #ffa9a4; }
+  .bilah button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bilah .tombol-musik { left: var(--p); }
+  .bilah .tombol-suara { left: calc(var(--p) + var(--t)); }
+  body.tamu .bilah .tombol-suara { left: auto; right: var(--p); }
+  #tombol-atur { right: calc(var(--p) + var(--t)); }
+  #tombol-keluar { right: var(--p); }
+  .bilah .user { display: none; }
 }
+@media (min-width: 600px) and (max-width: 1120px) { .bilah .user { display: block; position: absolute; left: calc(var(--p) + 112px); top: 34px; max-width: calc(50% - 235px); text-shadow: 0 1px 2px #04163a; } }
 /* Kapal yang sedang terbang tidak boleh melebarkan halaman, misalnya saat HP diputar */
 @media (max-width: 1120px) { .ruang { overflow-x: clip; } }
 
@@ -414,15 +439,22 @@ body:has(.bilah:not([hidden])) { display: flex; flex-direction: column; }
 /* Layar kecil: satu baris saja. Pemeriksaan yang gagal tetap disebut namanya */
 .kaki-tab, .kaki-sisi { display: none; }
 @media (max-width: 1120px) {
-  .bilah:not([hidden]) ~ .kaki { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
-  .kaki-merek { order: -1; }
+  /* Cermin dari kepala. Gambarnya menempel di dasar; pemeriksaan yang gagal tampil di atasnya */
+  .bilah:not([hidden]) ~ .kaki { isolation: isolate; display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 max(14px, 2.4vw); overflow: visible; background: none; border: 0; }
+  .kaki-latar { position: absolute; left: calc(50% - 50px); bottom: 0; width: 100px; height: 56px; background: url(kaki-tengah.svg); }
+  .kaki::before, .kaki::after { content: ""; position: absolute; z-index: -1; left: 0; bottom: 0; width: 50%; height: 142px; pointer-events: none; border: 0 solid transparent; border-image: url(kaki-sisi.svg) 0 50 0 40 fill / 86px 50px 0 40px; background: linear-gradient(90deg, #f4f8fb, #8f9dad) 0 0 / 3px 86px no-repeat; mask: linear-gradient(transparent, #000 86px); }
+  .kaki::after { left: auto; right: 0; transform: scaleX(-1); }
+  body[data-tubuh="gama"] :is(.bilah, .bilah:not([hidden]) ~ .kaki) { background-color: rgb(4 30 74 / .5); } /* awannya terang */
+  .kaki-merek, .kaki-sisi { height: 56px; margin: 0; font-size: .8125rem; line-height: 42px; text-shadow: 0 1px 2px #04163a; }
   .kaki-merek b { font-size: 1rem; }
-  .kaki-merek span, .kaki-sisi { font-size: .8125rem; }
-  .kaki-sisi + .kaki-sisi { display: block; color: var(--redup); }
-  .alur-kaki { order: 1; flex-basis: 100%; margin: 0; }
+  .kaki-merek span, .kaki-sisi { font-size: .8125rem; color: #fff; }
+  .kaki-sisi + .kaki-sisi { display: block; }
+  .alur-kaki { flex-basis: 100%; margin: 0; }
   .alur-kaki div:not([data-status="buruk"]) { display: none; }
   .alur-kaki div { display: flex; justify-content: center; gap: 8px; margin-top: 4px; padding: 3px 8px; border-radius: 4px; }
 }
+@media (max-width: 479px) { .kaki-merek b { display: none; } .kaki-merek span { margin: 0; } }
+@media (max-width: 339px) { .kaki-merek span, .kaki-sisi { font-size: .75rem; } }
 .alur-kaki dt { font-size: .75rem; color: var(--redup); }
 .alur-kaki dd { margin: 0; font-size: .9375rem; font-weight: 600; }
 .alur-kaki [data-status="buruk"] { background: rgb(200 24 42 / .6); }
@@ -912,7 +944,7 @@ dialog p { overflow-wrap: anywhere; }
 #pf-umum[aria-pressed="true"] { color: #a9ecbd; border-color: #6fd08c; }
 
 /* ---- GAMA: tombol pemanggil di atas logo, dunia awan, dan lapisan adegannya ---- */
-#panggil-gama { position: absolute; z-index: 2; left: 4px; top: 4px; width: 158px; height: calc(100% - 8px); padding: 0; background: none; border: 0; border-radius: 6px; clip-path: none; overflow: visible; }
+#panggil-gama { position: absolute; z-index: 2; padding: 0; background: none; border: 0; border-radius: 6px; clip-path: none; overflow: visible; }
 .bilah:has(~ .beranda[hidden]) #panggil-gama { display: none; }
 #panggil-gama::before, #panggil-gama::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 #panggil-gama::before { background: radial-gradient(closest-side, rgb(120 205 255 / .42), transparent); opacity: 0; transition: opacity .25s; }
@@ -921,7 +953,7 @@ dialog p { overflow-wrap: anywhere; }
 #panggil-gama:active::before { opacity: 1; background: radial-gradient(closest-side, rgb(220 244 255 / .75), transparent); }
 #panggil-gama[aria-pressed="true"]::after { background: #8fe0ff; transform: scaleX(.7); }
 #panggil-gama:disabled { cursor: default; }
-@media (max-width: 480px) { .bilah:has(~ .beranda:not([hidden])) .merek-nama { display: block; font-size: 1.125rem; } #panggil-gama { width: 138px; } }
+@media (max-width: 1120px) { .bilah #panggil-gama { left: calc(50% - 76px); top: 3px; width: 152px; height: 50px; } .bilah #panggil-gama:hover { background: none; } #panggil-gama::after { bottom: 1px; height: 4px; width: 56px; margin-left: -28px; opacity: 0; transition: opacity .25s; } #panggil-gama:is(:hover, :focus-visible, [aria-pressed="true"], .mengisi)::after { opacity: 1; transform: none; } }
 @media (min-width: 1121px) { #panggil-gama { left: calc(50% - 105px); top: 4px; width: 210px; height: 80px; background: none; clip-path: none; } #panggil-gama:hover { background: none; } }
 .dunia { position: fixed; z-index: -1; inset: 0; overflow: clip; opacity: 0; }
 .dunia i { position: absolute; inset: 0; }
@@ -967,3 +999,16 @@ body[data-tubuh="gama"] .bilah:not([hidden]) ~ .kaki { z-index: 2; }
   .beranda:not([data-tubuh="veronica"]) .awan-tengah::before { animation: angin-tengah 70s ease-in-out infinite alternate; } .beranda:not([data-tubuh="veronica"]) .awan-depan::before { animation: angin-depan 46s ease-in-out infinite alternate; }
   @keyframes angin-tengah { from { transform: translateX(-7%); } to { transform: translateX(7%); } } @keyframes angin-depan { from { transform: translateX(11%); } to { transform: translateX(-11%); } }
 }
+
+/* ---- Judul di dalam kartu: siku cahaya dengan satu titik di kiri ---- */
+.isi:not(.beranda) :is(h1, h2), dialog:not(#dialog-gambar) h2, .kartu-info :is(h1, h2), .isi-portfolio > header p {
+  --g: #59c9ec; padding: .14em 0 .14em .8em; color: #a9edfb; text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 0 12px rgb(70 200 240 / .55); overflow-wrap: anywhere;
+  background: radial-gradient(circle, #8deafc 0 3px, rgb(80 205 245 / .5) 3.6px, transparent 6px) 0 50% / 11px 13px, linear-gradient(var(--g) 0 0) 5px 0 / 1px calc(50% - 8px), linear-gradient(var(--g) 0 0) 5px 100% / 1px calc(50% - 8px), linear-gradient(var(--g) 0 0) 5px 0 / 7px 1px, linear-gradient(var(--g) 0 0) 5px 100% / 7px 1px;
+  background-repeat: no-repeat;
+}
+.isi-portfolio > header p { font: 700 1.375rem/1.15 var(--teknik); padding-left: 18px; }
+.isi-portfolio > header #pf-robot { font-size: 1rem; }
+:is(.gulir, .situs, section, dialog) h2 { padding-left: 18px; }
+:is(h1, h2) small { text-transform: none; letter-spacing: 0; text-shadow: none; }
+.isi-portfolio.kosong #pf-judul { padding: 0; background: none; text-transform: none; letter-spacing: 0; }
+@media (max-width: 480px) { .kepala h1 { font-size: 1.3125rem; padding-left: 18px; } }
