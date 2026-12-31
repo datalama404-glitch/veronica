@@ -86,6 +86,9 @@
     servo(t) { nada(t, 0.55, [[0, 92], [0.3, 168], [0.55, 84]], { jenis: 'sawtooth', puncak: 0.16, serang: 0.05, saring: 700 }); desis(t, 0.5, [[0, 900], [0.5, 500]], { jenis: 'bandpass', q: 3, puncak: 0.10, serang: 0.05 }); },
     reaktor(t) { nada(t, 1.9, [[0, 44], [0.8, 132], [1.9, 58]], { jenis: 'sawtooth', puncak: 0.34, serang: 0.35, saring: 520 }); nada(t, 1.6, [[0, 220], [0.8, 880], [1.6, 660]], { puncak: 0.12, serang: 0.5 }); desis(t, 1.7, [[0, 300], [0.8, 3800], [1.7, 300]], { puncak: 0.16, serang: 0.6 }); },
     atmosfer(t) { desis(t, 4.6, [[0, 120], [1.4, 1100], [3, 1500], [4.6, 140]], { puncak: 0.62, serang: 1.1 }); nada(t, 4.4, [[0, 34], [2.4, 62], [4.4, 32]], { jenis: 'sawtooth', puncak: 0.4, serang: 1, saring: 190 }); },
+    berondong(t) { for (let i = 0; i < 15; i++) { const d = i * 0.076; desis(t + d, 0.06, [[0, 3400], [0.06, 700]], { jenis: 'bandpass', q: 1.2, puncak: 0.20, serang: 0.002 }); nada(t + d, 0.07, [[0, 1500 - i * 12], [0.07, 260]], { jenis: 'sawtooth', puncak: 0.07, serang: 0.002, saring: 2600 }); } },
+    kilat(t) { for (const d of [0, 0.09, 0.15, 0.27, 0.36]) { desis(t + d, 0.09, [[0, 6200], [0.09, 1800]], { jenis: 'bandpass', q: 2, puncak: 0.16, serang: 0.002 }); nada(t + d, 0.08, [[0, 180 + d * 900], [0.08, 90]], { jenis: 'square', puncak: 0.05, serang: 0.002, saring: 3200 }); } },
+    ledak(t) { nada(t, 0.55, [[0, 120], [0.55, 32]], { puncak: 0.5, serang: 0.003 }); desis(t, 0.6, [[0, 2600], [0.6, 160]], { puncak: 0.32, serang: 0.004 }); },
     dentum(t) { hentakan(t, keluar); nada(t, 1.1, [[0, 74], [1.1, 26]], { puncak: 0.7, serang: 0.004 }); dentang(t + 0.03, 0.07); desis(t + 0.05, 1.3, [[0, 700], [1.3, 120]], { puncak: 0.22, serang: 0.05 }); },
   };
 

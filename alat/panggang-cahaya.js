@@ -13,11 +13,11 @@ function ambilModel() {
   const awal = s.indexOf('  const MERAH'); const akhir = s.indexOf('  /* ---- Penggambar');
   if (awal < 0 || akhir < 0) throw new Error('Bagian model tidak ditemukan di kapal3d.js');
   const r = fs.readFileSync(path.join(WEB, 'robot.js'), 'utf8') + fs.readFileSync(path.join(WEB, 'gama.js'), 'utf8').replace("'use strict';", '');
-  // Veronica dulu, tujuh robot lain, pilot, badan kapsul menu, lalu GAMA
+  // Veronica dulu, tujuh robot lain, pilot, badan kapsul menu, kapsul jadul, lalu GAMA
   return new Function(`${r}; ${s.slice(awal, akhir)}; // Bagian yang bergerak dihitung pada letak diamnya
-    return [...ROBOT.RANCANGAN, ROBOT.pilot, ROBOT.KAPSUL[0], GAMA.rancang].map((f, i) => {
+    return [...ROBOT.RANCANGAN, ROBOT.pilot, ROBOT.KAPSUL[0], ROBOT.jadul, GAMA.rancang].map((f, i) => {
       const bidang = buatModel(f).bidang; const T = new Float32Array(256); for (let k = 0; k < 16; k++) T.set(ROBOT.SATU, k * 16);
-      if (i === ROBOT.RANCANGAN.length) ROBOT.gerakPilot(T, ROBOT.SIKAP.berdiri); else if (i === ROBOT.RANCANGAN.length + 2) GAMA.gerak(T, GAMA.SIKAP.siaga); else if (i > ROBOT.RANCANGAN.length) ROBOT.gerakKapsul(T, 0, 0, 0, 0); else ROBOT.GERAK[i]?.(T, 0, 0, 0, i === 1 ? ROBOT.PANGGANG_RAMPART : undefined);
+      if (i === ROBOT.RANCANGAN.length) ROBOT.gerakPilot(T, ROBOT.SIKAP.berdiri); else if (i === ROBOT.RANCANGAN.length + 2) ROBOT.gerakJadul(T, 0, { buka: 0.5, listrik: 0 }); else if (i === ROBOT.RANCANGAN.length + 3) GAMA.gerak(T, GAMA.SIKAP.siaga); else if (i > ROBOT.RANCANGAN.length) ROBOT.gerakKapsul(T, 0, 0, 0, 0); else ROBOT.GERAK[i]?.(T, 0, 0, 0, [, ROBOT.PANGGANG_RAMPART, ROBOT.PANGGANG_BASTION, , ROBOT.PANGGANG_TITAN, ROBOT.PANGGANG_VIPER][i]);
       for (let j = 0; j < bidang.length; j += DATA) if (bidang[j + 11] > 28.5) {
         const [p, n] = ROBOT.lenturkan(T, bidang[j + 11], [...bidang.subarray(j, j + 3)], [...bidang.subarray(j + 3, j + 6)]); bidang.set([...p, ...n], j);
       } else if (bidang[j + 11] > 4.5) for (const [q, w] of [[0, 1], [3, 0]]) {

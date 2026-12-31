@@ -32,6 +32,7 @@ var PESAN_MAKS_ = 15; // pesan per 10 menit
 var PESAN_TUNGGU_ = 200; // antrean yang belum ditinjau
 var PESAN_SIMPAN_ = 2000;
 var PESAN_TAMPIL_ = 30;
+var KUNJUNG_MAKS_ = 300; // pengunjung yang dihitung per 10 menit, supaya angkanya tidak bisa digenjot
 var KONTEN_MAKS_ = 40; // per menu
 var KARTU_ = ['kapsul', 'pembuka', 'teks', 'langkah', 'poin', 'data', 'label', 'tautan'];
 var MENU_ = {
@@ -60,6 +61,7 @@ var API_ = {
   aturPesan: { jalankan: aturPesan_, sesi: true, admin: true },
   daftarKonten: { jalankan: daftarKonten_, sesi: false },
   daftarKarya: { jalankan: daftarKarya_, sesi: false },
+  kunjungan: { jalankan: kunjungan_, sesi: false },
   kontenAdmin: { jalankan: kontenAdmin_, sesi: true, admin: true },
   aturKonten: { jalankan: aturKonten_, sesi: true, admin: true }
 };
@@ -586,6 +588,28 @@ function daftarKarya_() {
   return isi.length ? isi.filter(function (k) { return k.bentuk === 'karya'; }).map(function (k) { return blok_(k); }) : null;
 }
 
+/** args: [hari terakhir perangkat ini dihitung]. '' berarti belum pernah, selain tanggal berarti hanya melihat.
+    Yang disimpan hanya angkanya: tanpa IP, tanpa nama, tanpa penanda perangkat. */
+function kunjungan_(args) {
+  var terakhir = args[0];
+  var hariIni = waktu_().slice(0, 10);
+  var baca = function () {
+    var p = (PropertiesService.getScriptProperties().getProperty('KUNJUNGAN') || '0||0').split('|');
+    return { total: Number(p[0]) || 0, hariIni: p[1] === hariIni ? Number(p[2]) || 0 : 0 };
+  };
+  var dihitung = terakhir === '' || (/^\d{4}-\d\d-\d\d$/.test(terakhir) && terakhir !== hariIni);
+  if (!dihitung || hitung_('kunjung') >= KUNJUNG_MAKS_) return baca();
+  return denganLock_(function () {
+    var k = baca();
+    if (terakhir === '') k.total++;
+    k.hariIni++;
+    tambahHitung_('kunjung', 600);
+    PropertiesService.getScriptProperties().setProperty('KUNJUNGAN', [k.total, hariIni, k.hariIni].join('|'));
+    k.hari = hariIni;
+    return k;
+  });
+}
+
 /** Penanda isi terakhir, supaya dua perangkat tidak saling menimpa. */
 function versiKonten_(isi) {
   return isi.length ? sha256_(isi.map(function (k) { return k.id; }).join('|')) : 'bawaan';
@@ -680,10 +704,10 @@ function periksaBlok_(menu, d) {
     b.peran = teksKonten_(d.peran, 'Peran', 200);
     b.tahun = teksKonten_(d.tahun, 'Tahun', 4);
     b.teknologi = teksKonten_(d.teknologi, 'Teknologi', 300);
-    b.robot = teksKonten_(d.robot, 'Robot', 1) || '1';
+    b.robot = teksKonten_(d.robot, 'Robot', 2) || '1';
     b.gambar = teksKonten_(d.gambar, 'Gambar', DATA_MAKS_);
     if (b.tahun && !/^(19|20)\d\d$/.test(b.tahun)) throw galat_('Tahun harus empat angka, misalnya 2026.');
-    if (!/^[1-8]$/.test(b.robot)) throw galat_('Pilih robot 1 sampai 8.');
+    if (!/^([1-9]|1[0-6])$/.test(b.robot)) throw galat_('Pilih robot 1 sampai 8, atau kapsul 1 sampai 8.'); // 9-16: kapsul portfolio lain
     if (b.gambar && !/^[A-Za-z0-9+\/]+={0,2}$/.test(b.gambar)) throw galat_('Gambar tidak valid.');
   }
   if (d.bentuk === 'tautan' && !b.tautan) throw galat_('Tautannya belum diisi.');

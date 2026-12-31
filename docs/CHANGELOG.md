@@ -1,5 +1,30 @@
 # Changelog VERONICA
 
+## 2026-12-31: Versi 2.4.0
+
+- Menu Portfolio sekarang punya dua sesi. Gulir ke bawah (di HP: usap ke atas, atau tekan tombol "Portfolio lain") dan kedelapan robot naik keluar layar, digantikan delapan kapsul untuk portfolio lama. Gulir ke atas untuk kembali ke robot.
+- Kapsulnya bulat berkaki capit. Saat disorot, kubahnya terangkat dan tabung kacanya memanjang dengan cahaya dan kilat di dalamnya. Saat diklik, kapsul terbang ke tengah dan terbelah: kubahnya terangkat ke atas kartu, badannya turun ke bawah kartu, dan kartunya terbentang di antaranya. Kartunya selalu lebih besar dari kapsul, dan lebih besar lagi kalau sudah berisi data.
+- Portfolio bisa ditaruh di robot 1 sampai 8 atau kapsul 1 sampai 8 lewat formulir item dan Konten situs. Kapsul disimpan sebagai nomor 9 sampai 16.
+- Di PC, tombol Pengaturan dan Logout serta tanggal dan jam di kaki halaman memakai pelat logam bercahaya: biru, dan merah untuk Logout. Ikon Pengaturan (roda gigi) dan Logout (pintu) baru, juga di HP.
+- Cincin merah di bawah VERONICA sekarang bergerak: cahaya berlari mengelilinginya, ruas dalamnya berputar berlawanan arah, dan riak melebar pelan ke luar. Diam kalau perangkat meminta gerakan dikurangi.
+- Penghitung pengunjung di beranda: panel dengan angka yang berputar, jumlah seluruh pengunjung dan jumlah hari ini. Satu perangkat dihitung sekali. Server hanya menyimpan angkanya (Script Property `KUNJUNGAN`), tanpa IP atau penanda perangkat, dan paling banyak menghitung 300 pengunjung per 10 menit. Panelnya baru tampil setelah `gas/Code.gs` yang baru di-deploy.
+- Berkas baru: `web/tab-biru.svg` dan `web/tab-merah.svg`, pelat untuk tombol kepala dan kaki halaman.
+- Berkas baru: `web/tombol-sesi.svg`, bingkai logam bercahaya untuk tombol pindah sesi.
+- `gas/Code.gs` berubah: menerima nomor 9 sampai 16. Tempel dan deploy ulang supaya isi kapsul bisa ditampilkan ke pengunjung. Tanpa itu, isi kapsul tetap tersimpan di brankas, tetapi menampilkannya ke pengunjung ditolak server.
+
+## 2026-12-31: Versi 2.3.0
+
+- Bastion digambar ulang menurut gambar pemilik: badan merah berlapis dengan mata dan reaktor biru, bahu perunggu, dua turbin, dan dua meriam berlaras empat yang bisa lepas.
+- Adegan baru saat Bastion membuka kartu: ia meloncat sambil melontarkan kedua meriamnya, lalu mendarat tegak di samping kartu. Meriamnya menukik ke bawah, menjepit tepi bawah kartu, dan mendorongnya naik. Di bahunya muncul tinju pemancar yang tersambung petir, dan cincin landasannya menjadi biru. Di HP kedua meriam menjepit tepi atas kartu.
+- Titan digambar ulang menurut gambar pemilik, dengan persendian lengkap: leher, pinggang, bahu, siku, pergelangan, lutut, telapak kaki, dan kelopak mata.
+- Adegan baru Titan: jongkok, meroket sambil bersalto, menendang, mendarat seperti pahlawan, memamerkan otot, lalu kehabisan tenaga dan bersandar malas di kartu sampai kartunya tersenggol. Sambil bersandar ia mengetukkan kaki, terkantuk, lalu tersentak bangun. Di HP ia rebahan di atas kartu.
+- Tombol "Isi portfolio" memakai bingkai logam bercahaya yang sama dengan tombol "Kembali".
+- Yang meminta gerak dikurangi di perangkatnya langsung melihat posisi akhirnya, tanpa adegan.
+- `gas/Code.gs` tidak berubah.
+- Viper digambar ulang menjadi pesawat tempur: hidung runcing, kokpit kaca, sirip merah, dua rudal, dan laras panjang di ujung sayap. Saat dipilih ia melesat, berputar tajam, lalu memberondong kartu dengan peluru dan dua rudal. Kartunya terbuka sepotong demi sepotong dan tersentak saat kena. Sesudah itu ia melayang dan sesekali menembak lagi.
+- Orbit digambar ulang menjadi stasiun bola berkaki empat dengan mata teropong. Kedua cincinnya sekarang lentur: saat kartu terbuka, cincin merah lepas, terbuka, dan melilit kartu, lalu cincin biru masuk seperti simpai, disertai kilat listrik. Kalau kartunya sudah berisi, lilitan depannya turun ke bingkai bawah supaya tulisannya terbaca.
+- Suara baru: berondongan, ledakan, dan kilat.
+
 ## 2026-12-31: Versi 2.2.0
 
 - Rampart digambar ulang menurut gambar pemilik: lambung merah tua berpanel, reaktor bundar dengan kipas dan pipa, kisi-kisi, baut, pelat perak di sisi, dan dua roket pendorong yang bisa lepas.

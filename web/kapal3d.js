@@ -497,7 +497,7 @@ const KAPAL3D = (() => {
         vec3 f0 = mix(vec3(.045), min(w * 1.45, vec3(.95)), logam);
         vec3 f = f0 + (1. - f0) * pow(1. - nv, 5.) * (1. - kasar * .6);
         vec3 c = w * mix(1., .30, logam) * (hangat * nk * sinar * 2.05 * mix(ao, 1., .55) + celah * ((n.y * .5 + .5) * .34 + .06));
-        vec3 arah = normalize(reflect(-v, n) + vL * .045); float kotak = mix(.50, 1., sinar);
+        vec3 arah = normalize(reflect(-v, n) + clamp(vL, -12., 12.) * .045); float kotak = mix(.50, 1., sinar);
         c += studio(arah, kasar) * f * mix(1.25, 1.32, logam) * pantul * kotak;
         c += studio(arah, .75) * w * .40 * (1. - logam) * celah * kotak; // kilau serbuk logam di bawah pernis
         vec3 h = normalize(k + v); float nh = max(dot(n, h), 0.); float a2 = pow(kasar + .06, 4.);

@@ -185,7 +185,7 @@ test('konten situs: kiriman yang salah ditolak dan tidak mengubah apa pun', () =
   for (const tautan of ['javascript:alert(1)', 'data:text/html,x', '//contoh.id', 'https://', 'https://a@jahat.id', 'ftp://x.id', 'https://x.id/ spasi']) assert.match(coba('contact', { bentuk: 'tautan', judul: 'x', tautan }).error, /Tautan/, tautan);
   for (const [menu, isi, pola] of [['toString', {}, /Menu/], ['about', null, /Bentuk/], ['about', { bentuk: 'karya', judul: 'x' }, /Bentuk/], ['about', { bentuk: 'teks' }, /kosong/], ['about', { bentuk: 'langkah', isi: 'x' }, /Judul/],
     ['about', { bentuk: 'teks', judul: 5 }, /tidak valid/], ['about', { bentuk: 'teks', isi: 'x'.repeat(3001) }, /maksimal/], ['multiverse', { bentuk: 'pembuka', judul: 'x' }, /Bentuk/],
-    ['portfolio', { bentuk: 'karya', judul: 'x', robot: '9' }, /robot/], ['portfolio', { bentuk: 'karya', judul: 'x', tahun: '26' }, /Tahun/], ['portfolio', { bentuk: 'karya', judul: 'x', gambar: '<svg>' }, /Gambar/]]) assert.match(coba(menu, isi).error, pola);
+    ['portfolio', { bentuk: 'karya', judul: 'x', robot: '17' }, /robot/], ['portfolio', { bentuk: 'karya', judul: 'x', robot: '0' }, /robot/], ['portfolio', { bentuk: 'karya', judul: 'x', tahun: '26' }, /Tahun/], ['portfolio', { bentuk: 'karya', judul: 'x', gambar: '<svg>' }, /Gambar/]]) assert.match(coba(menu, isi).error, pola);
   assert.match(s.panggil('aturKonten', ['about', Array(41).fill({ bentuk: 'label', judul: 'x' }), 'bawaan'], a).error, /maksimal 40/);
   assert.match(s.panggil('aturKonten', ['about', [{ bentuk: 'pembuka', judul: 'a' }, { bentuk: 'pembuka', judul: 'b' }], 'bawaan'], a).error, /satu/);
   assert.equal(s.baris('KONTEN').length, 0);
@@ -193,9 +193,9 @@ test('konten situs: kiriman yang salah ditolak dan tidak mengubah apa pun', () =
 
 test('konten situs: portfolio umum terpisah dari brankas dan bidang rahasia tidak ikut tersimpan', () => {
   const s = siap(); const a = s.masuk('pemilik').token;
-  const r = s.panggil('aturKonten', ['portfolio', [{ bentuk: 'kapsul', isi: 'Karya saya' }, { bentuk: 'karya', judul: 'Antrean', robot: '2', tahun: '2026', gambar: 'QUJD', password: 'bocor-1', username: 'bocor-2' }], 'bawaan'], a);
+  const r = s.panggil('aturKonten', ['portfolio', [{ bentuk: 'kapsul', isi: 'Karya saya' }, { bentuk: 'karya', judul: 'Antrean', robot: '12', tahun: '2026', gambar: 'QUJD', password: 'bocor-1', username: 'bocor-2' }], 'bawaan'], a);
   assert.equal(r.ok, true);
-  assert.deepEqual(s.panggil('daftarKarya').data, [{ bentuk: 'karya', judul: 'Antrean', tahun: '2026', robot: '2', gambar: 'QUJD' }]);
+  assert.deepEqual(s.panggil('daftarKarya').data, [{ bentuk: 'karya', judul: 'Antrean', tahun: '2026', robot: '12', gambar: 'QUJD' }]);
   assert.deepEqual(s.panggil('daftarKonten').data, { portfolio: [{ bentuk: 'kapsul', isi: 'Karya saya' }] });
   assert.doesNotMatch(JSON.stringify(s.baris('KONTEN')), /bocor/);
 });
@@ -205,4 +205,17 @@ test('setup menetapkan admin sekali saja, dari akun tertua', () => {
   for (const u of ['pertama', 'kedua']) s.panggil('daftar', [u, SALT, 600000, KUNCI(u)]);
   s.gas.setup(); assert.equal(s.panggil('login', ['pertama', KUNCI('pertama')]).data.admin, true);
   assert.equal('admin' in s.panggil('login', ['kedua', KUNCI('kedua')]).data, false);
+});
+
+test('penghitung pengunjung: sekali per perangkat, tanpa data pribadi, dan dibatasi', () => {
+  const s = buatServer(); s.gas.setup(); const k = (x) => s.panggil('kunjungan', [x]).data;
+  assert.deepEqual(k(null), { total: 0, hariIni: 0 });
+  const a = k(''); assert.deepEqual([a.total, a.hariIni], [1, 1]); assert.match(a.hari, /^\d{4}-\d\d-\d\d$/);
+  assert.deepEqual(k(a.hari), { total: 1, hariIni: 1 }); // dibuka lagi di hari yang sama
+  s.maju(86400); assert.deepEqual(k(null), { total: 1, hariIni: 0 });
+  const b = k(a.hari); assert.deepEqual([b.total, b.hariIni], [1, 1]); // perangkat yang sama, hari berikutnya
+  for (const x of [undefined, 5, {}, [''], 'x', '2026-1-1', '0||9']) assert.deepEqual(k(x), { total: 1, hariIni: 1 });
+  for (let i = 0; i < 400; i++) k('');
+  assert.ok(k(null).total <= 301); s.maju(601); assert.ok(k('').hari);
+  assert.match(s.prop.get('KUNJUNGAN'), /^\d+\|\d{4}-\d\d-\d\d\|\d+$/); assert.equal(s.galat.length, 0);
 });

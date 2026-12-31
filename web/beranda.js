@@ -22,7 +22,7 @@ const BERANDA = (() => {
   /* ---- Model: VERONICA, cincin landasan, badan kapsul, enam hiasan ---- */
   let isiKini = null; let isiCahaya = null;
   function gabung() {
-    const model = [modelUtama(), buatModel(ROBOT.cincin), ...ROBOT.KAPSUL.map((f) => buatModel(f)), buatModel(ROBOT.percik)];
+    const model = [modelUtama(), buatModel(ROBOT.cincinHidup), ...ROBOT.KAPSUL.map((f) => buatModel(f)), buatModel(ROBOT.percik)];
     const satukan = (nama, Jenis) => { const h = new Jenis(model.reduce((s, m) => s + m[nama].length, 0)); let a = 0; for (const m of model) { h.set(m[nama], a); a += m[nama].length; } return h; };
     const hasil = { bidang: satukan('bidang', Float32Array), garis: satukan('garis', Float32Array), api: satukan('api', Float32Array), tepi: satukan('tepi', Uint8Array) };
     let [a, b, c] = [0, hasil.bidang.length / DATA, (hasil.bidang.length + hasil.garis.length) / DATA];
@@ -447,8 +447,14 @@ const BERANDA = (() => {
       gl.uniform4f(uKartu, 0, 0, 0, 0); gl.uniform1f(uTurun, 0); gl.uniform1f(uMerah, 0.35); lepasModul.fill(0); gl.uniform4fv(uCerai, lepasModul);
     };
     /** Cincin landasan, juga dipakai sebagai gelombang kejut saat wujudnya terkunci. */
-    const cincin = (x, y, s, kuat, angguk = ANGGUK) => {
-      gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform4f(uSendi, 0, 0, 0, 0); gl.uniform2f(uLepas, 0, 0); gl.uniform1f(uB, -99); gl.uniformMatrix3fv(uR, false, arah(detik * 0.12, angguk, 0)); gl.uniform1f(uKuat, kuat); taruh(x, y, s); badan(CINCIN); gl.uniform1f(uB, batas);
+    const cincin = (x, y, s, kuat, angguk = ANGGUK, hidup = false) => {
+      gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform4f(uSendi, 0, 0, 0, 0); gl.uniform2f(uLepas, 0, 0); gl.uniform1f(uB, -99);
+      const t = tenang.matches ? 0 : detik; const [luar, dalam, lari, ruas] = ROBOT.HIDUP; const mulaiDi = bagian[CINCIN].bidang[0];
+      gl.disable(gl.DEPTH_TEST); // semuanya sebidang, cukup ditumpuk menurut urutan
+      const lapis = (dari, n, putar, k, besar = 1) => { gl.uniformMatrix3fv(uR, false, arah(putar, angguk, 0)); gl.uniform1f(uKuat, k); taruh(x, y, s * besar); gl.drawArrays(gl.TRIANGLES, mulaiDi + dari, n); };
+      if (hidup && !tenang.matches) for (const j of [0, 0.5]) { const u = (t / 3.2 + j) % 1; lapis(0, luar, 0, kuat * 0.42 * (1 - u) ** 1.8 * Math.min(1, u * 8), 1 + u * 0.26); } // riak yang melebar
+      lapis(0, luar, 0, kuat * (hidup ? 0.84 + 0.16 * Math.sin(t * 2.2) : 1)); lapis(luar, dalam, 0, kuat); lapis(luar + dalam + lari, ruas, -t * 0.45, kuat); lapis(luar + dalam, lari, t * 1.15, kuat);
+      gl.enable(gl.DEPTH_TEST); gl.uniform1f(uB, batas);
     };
     if (adegan) {
       for (const p of daftar) if (!p.depan) gambarKapsul(p); FUSI.warnai(mesin, taruh, PETAK_KAPAL); for (const p of daftar) if (p.depan) gambarKapsul(p);
@@ -458,8 +464,8 @@ const BERANDA = (() => {
     const R = rumah(); const [x, y, s] = kini9; const jauh = Math.hypot(x - R.x, y - R.y) / R.s;
     for (const p of daftar) if (!p.depan) gambarKapsul(p);
     const landas = halus(1 - (jauh - 0.6) / 3) * (fase === 'pergi' && waktu > 1.7 ? 1 - halus((waktu - 1.7) / 0.4) : 1);
-    if (landas > 0.02) cincin(R.x, R.y - LANTAI * R.s, R.s * 1.06, landas);
-    else if (fase === 'isi' && a && wujud !== 'kartu') cincin(x, y - LANTAI * s * 0.98, s * 0.94, 0.55 * halus((waktu - 1.7) / 0.5));
+    if (landas > 0.02) cincin(R.x, R.y - LANTAI * R.s, R.s * 1.06, landas, ANGGUK, true);
+    else if (fase === 'isi' && a && wujud !== 'kartu') cincin(x, y - LANTAI * s * 0.98, s * 0.94, 0.55 * halus((waktu - 1.7) / 0.5), ANGGUK, true);
     const percikan = (x1, y1, s1, kuat) => { gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform4f(uSendi, 0, 0, 0, 0); gl.uniform2f(uLepas, 0, 0); gl.uniform1f(uB, -99); gl.uniformMatrix3fv(uR, false, arah(detik * 0.8 + s1, 0.4, 0.3)); gl.uniform1f(uKuat, kuat); taruh(x1, y1, s1); badan(PERCIK); gl.uniform1f(uB, batas); };
     for (const [mulaiPada] of ledakan) { const u = (waktu - mulaiPada) / 0.8; if (u > 0 && u < 1) percikan(x, y, s * antara(1.5, 8.5, 1 - (1 - u) ** 2.2), (1 - u) ** 1.4); }
     for (const [mulaiPada, kuat] of ledakan) { const u = (waktu - mulaiPada) / 0.62; if (u > 0 && u < 1) for (const j of [0, 0.16]) if (u > j) { const e = 1 - (1 - (u - j) / (1 - j)) ** 2.4; cincin(x, y, s * antara(0.25, 2.5, e), kuat * (1 - (u - j) / (1 - j)) ** 1.6 * (j ? 0.45 : 0.9), 0.55); } }

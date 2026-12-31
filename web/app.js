@@ -165,7 +165,7 @@ const JENIS = {
   catatan: { nama: 'Catatan', isian: [], label: { username: 'Username', password: 'Password' } },
 };
 
-const TAMBAHAN = ['tahun', 'teknologi', 'robot', 'gambar']; // gambar: isi file base64, robot: '1' sampai '8'
+const TAMBAHAN = ['tahun', 'teknologi', 'robot', 'gambar']; // gambar: isi file base64, robot: '1' sampai '8', kapsul '9' sampai '16'
 
 /** Memastikan bentuk data, untuk berjaga kalau ada item dari versi lain. Jenis yang tidak dikenal, termasuk Wi-Fi dari versi 1.0, menjadi Login. */
 function rapikan(isi) {
@@ -777,7 +777,7 @@ function mulaiTampilan() {
     const isi = punya[urutanPortfolio]?.isi;
     const nama = document.querySelector(`.robot[data-robot="${robotDibuka}"] small`).textContent;
     el('isi-portfolio').classList.toggle('kosong', !isi);
-    el('pf-robot').textContent = `${nama}, robot ${robotDibuka} dari 8`;
+    el('pf-robot').textContent = robotDibuka > 8 ? `${nama} dari 8` : `${nama}, robot ${robotDibuka} dari 8`;
     const tunggu = menungguKarya && !sesi;
     el('pf-judul').textContent = isi ? isi.judul : tunggu ? 'Memuat…' : 'Soon';
     const baris = [];
@@ -785,7 +785,7 @@ function mulaiTampilan() {
       if (v) baris.push(buat('dt', '', k), buat('dd', '', v));
     }
     el('pf-data').replaceChildren(...baris);
-    el('pf-catatan').textContent = isi ? isi.catatan : tunggu ? '' : 'Belum ada portfolio di robot ini.';
+    el('pf-catatan').textContent = isi ? isi.catatan : tunggu ? '' : `Belum ada portfolio di ${robotDibuka > 8 ? 'kapsul' : 'robot'} ini.`;
     const url = isi && urlAman(isi.url);
     el('pf-buka').hidden = !url;
     if (url) el('pf-buka').href = url; else el('pf-buka').removeAttribute('href');
@@ -818,7 +818,7 @@ function mulaiTampilan() {
     const n = robotDibuka;
     robotDibuka = 0;
     if (langsung) kosongkanPanel();
-    else { const tunda = { 2: 560, 8: 880 }[n]; /* RAMPART dan KRAKEN melepas pegangannya dulu */ el('isi-portfolio').classList.toggle('digenggam', Boolean(tunda)); el('isi-portfolio').classList.add('gulung'); tungguTutup = setTimeout(kosongkanPanel, tunda || 230); }
+    else { const tunda = { 2: 560, 3: 560, 5: 560, 7: 560, 8: 880 }[n]; /* RAMPART, BASTION, TITAN, dan KRAKEN melepas pegangannya dulu */ el('isi-portfolio').classList.toggle('digenggam', Boolean(tunda)); el('isi-portfolio').classList.add('gulung'); tungguTutup = setTimeout(kosongkanPanel, tunda || 230); }
     document.dispatchEvent(new CustomEvent('veronica:pulang', { detail: { langsung } }));
     if (!langsung) document.querySelector(`.robot[data-robot="${n}"]`).focus({ focusVisible: false });
   }
@@ -829,7 +829,7 @@ function mulaiTampilan() {
     urutanPortfolio = 0;
     kosongkanPanel();
     isiPanelPortfolio();
-    el('isi-portfolio').dataset.robot = detail;
+    el('isi-portfolio').dataset.robot = detail; el('isi-portfolio').classList.toggle('dari-kapsul', detail > 8);
     el('isi-portfolio').hidden = false;
     el('pf-judul').focus({ preventScroll: true });
   });
@@ -982,7 +982,7 @@ function mulaiTampilan() {
   }
   el('hapus-gambar').addEventListener('click', () => { kerjaGambar = null; pakaiGambar(''); el('info-gambar').textContent = PETUNJUK_GAMBAR; });
   document.querySelectorAll('.robot').forEach((b) => {
-    el('item-robot').append(new Option(`${b.dataset.robot}. ${b.querySelector('small').textContent}`, b.dataset.robot));
+    el('item-robot').append(new Option(b.dataset.robot > 8 ? `${b.querySelector('small').textContent} (portfolio lain)` : `${b.dataset.robot}. ${b.querySelector('small').textContent}`, b.dataset.robot));
   });
 
   const BIDANG = ['judul', 'username', 'password', 'url', 'catatan'];
@@ -1205,7 +1205,7 @@ function mulaiTampilan() {
       const li = buat('li', 'item'); const buka = buat('button', 'item-buka'); buka.type = 'button';
       const teks = buat('span', 'item-teks');
       const judul = b.judul || b.isi || b.tautan;
-      teks.append(buat('span', 'item-judul', judul), buat('span', 'item-kecil', [KONTEN.BENTUK[b.bentuk].nama, b.bentuk === 'karya' && `robot ${b.robot || 1}`, b.judul && b.isi].filter(Boolean).join(' · ')));
+      teks.append(buat('span', 'item-judul', judul), buat('span', 'item-kecil', [KONTEN.BENTUK[b.bentuk].nama, b.bentuk === 'karya' && (b.robot > 8 ? `kapsul ${b.robot - 8}` : `robot ${b.robot || 1}`), b.judul && b.isi].filter(Boolean).join(' · ')));
       buka.append(teks); buka.addEventListener('click', () => bukaIsian(i));
       li.append(buka);
       const tombol = (kelas, tanda, nama, kerja) => {
@@ -1382,6 +1382,19 @@ function mulaiTampilan() {
 
   /* Isi untuk pengunjung. Kalau server lama atau tidak terjangkau, isi bawaan tetap tampil. */
   function muatKontenSitus() { return kirim('daftarKonten').then((semua) => { KONTEN.samakan(semua); KONTEN.ingat(semua); }, () => {}); }
+  /* Penghitung pengunjung: satu perangkat dihitung sekali. Yang diingat di perangkat hanya tanggal terakhir dihitung. */
+  async function hitungPengunjung() {
+    const KUNCI = 'veronica.kunjungan'; let terakhir = null; // null: penyimpanan dimatikan, jadi hanya melihat
+    try { terakhir = localStorage.getItem(KUNCI) || ''; localStorage.setItem(KUNCI, terakhir); } catch { terakhir = null; }
+    let k; try { k = await kirim('kunjungan', [terakhir]); } catch { return; } // server lama atau tidak terjangkau: panelnya tidak tampil
+    if (k.hari) try { localStorage.setItem(KUNCI, k.hari); } catch { /* dihitung lagi lain kali */ }
+    const angka = String(k.total).padStart(6, '0'); const papan = el('pengunjung-angka');
+    papan.replaceChildren(...[...angka].map((_, i) => { const kotak = buat('i', i < angka.length - String(k.total).length ? 'nol' : ''); const pita = buat('b', '', '0123456789'); kotak.append(pita); return kotak; }));
+    el('pengunjung-hari').textContent = `+${k.hariIni.toLocaleString('id-ID')} hari ini`;
+    el('pengunjung').setAttribute('aria-label', `${k.total.toLocaleString('id-ID')} pengunjung, ${k.hariIni.toLocaleString('id-ID')} hari ini`);
+    el('pengunjung').hidden = false; void papan.offsetWidth; // digambar dari nol dulu, lalu angkanya berputar
+    [...papan.children].forEach((kotak, i) => { const n = Number(angka[i]); const pita = kotak.firstChild; pita.style.transitionDelay = `${(angka.length - 1 - i) * 0.12}s`; pita.style.transform = `translateY(${-n * 10}%)`; });
+  }
   let karyaDimuat = false; let menungguKarya = false; // menunggu: judul robot masih "Memuat"
   async function muatKarya() {
     if (karyaDimuat || sesi) return;
@@ -1800,6 +1813,7 @@ function mulaiTampilan() {
   const luncur = !location.hash && BERANDA.siagakan(); // kapsul menu diluncurkan dari tubuh VERONICA setelah layar memuat selesai
   ruteTamu(true);
   muatKontenSitus();
+  setTimeout(hitungPengunjung, 1200);
   setTimeout(muatKarya, 2500); // supaya galeri langsung berisi saat dibuka
   MUAT.penuhi().then((ya) => { if (ya) MUAT.batal(); if (luncur) BERANDA.luncurkan(); });
 }
