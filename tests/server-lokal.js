@@ -97,7 +97,7 @@ http.createServer((req, res) => {
     if (!isi.includes(PENJAGA)) throw new Error('Pemeriksaan bingkai tidak ditemukan di app.js');
     isi = isi.replace(PENJAGA, 'false');
   }
-  if (nama === 'index.html') isi = String(isi).replace('connect-src ', `connect-src ${URL_API} `).replace(/(Versi [\d.]+)(?=<)/, DATA ? '$1 devel' : '$1');
+  if (nama === 'index.html') isi = String(isi).replace('connect-src ', `connect-src ${URL_API} `).replace(/(Version [\d.]+)(?=<)/, DATA ? '$1 devel' : '$1');
   res.setHeader('Content-Type', JENIS[path.extname(nama)] || 'application/octet-stream');
   res.end(isi);
 }).listen(PORT, '127.0.0.1', () => {

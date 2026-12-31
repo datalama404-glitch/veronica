@@ -10,7 +10,7 @@
   const kabari = (nama, detail) => document.dispatchEvent(new CustomEvent(nama, { detail }));
 
   /* ---- Tombol: satu per robot, mengikuti letaknya. Judulnya ditulis app.js. ---- */
-  const tombol = [...ROBOT.NAMA, ...ROBOT.NAMA.map((_, i) => `Kapsul ${i + 1}`)].map((nama, i) => {
+  const tombol = [...ROBOT.NAMA, ...ROBOT.NAMA.map((_, i) => `Capsule ${i + 1}`)].map((nama, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = i < N ? 'robot' : 'robot luar'; b.dataset.robot = i + 1;
     const label = document.createElement('span'); label.className = 'robot-label';
@@ -33,7 +33,7 @@
   let sesi = 0; let geser = 0; // geser: 0 robot di tengah, 1 kapsul di tengah
   function pindahSesi(ke, diam = false) {
     if (ke === sesi && !diam) return;
-    sesi = ke; dekat = fokus = -1; galeri.dataset.sesi = ke; tulisanSesi.textContent = ke ? 'Kembali ke robot' : 'Portfolio lain'; gantiSesi.replaceChildren(lukis('lambang', '0 0 24 24', ke ? IKON_ROBOT : IKON_KAPSUL), tulisanSesi, lukis('arah', '0 0 24 24', 'M3 3l9 7 9-7v4.4l-9 7-9-7zM3 11.5l9 7 9-7v4.4l-9 7-9-7z'));
+    sesi = ke; dekat = fokus = -1; galeri.dataset.sesi = ke; tulisanSesi.textContent = ke ? 'Back to robots' : 'More portfolios'; gantiSesi.replaceChildren(lukis('lambang', '0 0 24 24', ke ? IKON_ROBOT : IKON_KAPSUL), tulisanSesi, lukis('arah', '0 0 24 24', 'M3 3l9 7 9-7v4.4l-9 7-9-7zM3 11.5l9 7 9-7v4.4l-9 7-9-7z'));
     tombol.forEach((b, i) => b.classList.toggle('luar', (i >= N) !== Boolean(ke))); if (diam || tenang.matches) geser = ke;
     if (!diam) suara('servo'); mulai();
   }

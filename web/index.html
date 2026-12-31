@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
@@ -10,6 +10,7 @@
   <title>VERONICA</title>
   <link rel="icon" href="ikon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="bahasa.js" defer></script>
   <script src="muat.js" defer></script>
   <script src="cahaya.js" defer></script>
   <script src="robot.js" defer></script>
@@ -25,9 +26,9 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <noscript>VERONICA membutuhkan JavaScript untuk membuka enkripsi di perangkat Anda.</noscript>
+  <noscript>VERONICA needs JavaScript to handle encryption on your device.</noscript>
 
-  <div class="muat" id="muat" role="progressbar" aria-label="Memuat" aria-valuemin="0" aria-valuemax="100" hidden>
+  <div class="muat" id="muat" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" hidden>
     <div class="muat-robot" aria-hidden="true">
       <img src="muat-garis.webp" alt="" width="520" height="546">
       <img class="muat-isi" src="muat-isi.webp" alt="" width="520" height="546">
@@ -40,35 +41,35 @@
   </div>
 
   <div class="gerbang" data-halaman="masuk" hidden>
-    <button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><span>Beranda</span></button>
+    <button type="button" class="tab-beranda" data-ke="beranda" aria-label="Back to home"><span>Home</span></button>
     <span class="lantai" aria-hidden="true"><i></i></span>
-    <p class="bilah-bawah" aria-hidden="true"><span>Brankas VERONICA</span><time data-jam></time></p>
+    <p class="bilah-bawah" aria-hidden="true"><span>VERONICA Vault</span><time data-jam></time></p>
     <header class="cetak-biru">
       <div class="cetak-kiri">
         <p class="nama-besar">VERONICA <small data-versi></small></p>
-        <nav class="tab-gerbang" aria-label="Pilih halaman">
-          <span aria-current="page">Masuk</span>
-          <button type="button" data-ke="daftar">Daftar</button>
+        <nav class="tab-gerbang" aria-label="Choose a page">
+          <span aria-current="page">Sign in</span>
+          <button type="button" data-ke="daftar">Register</button>
         </nav>
         <div class="sistem">
-          <p class="kepala-alat"><span>Pemeriksaan sistem</span><span data-sistem="hasil"></span></p>
+          <p class="kepala-alat"><span>System check</span><span data-sistem="hasil"></span></p>
           <dl class="spesifikasi">
-            <div data-sistem="enkripsi"><dt>AES-GCM 256</dt><dd>Menguji</dd></div>
-            <div data-sistem="turunan"><dt>PBKDF2 SHA-256</dt><dd>Menguji</dd></div>
-            <div data-sistem="jalur"><dt>Jalur data</dt><dd>Menguji</dd></div>
-            <div data-sistem="jaringan"><dt>Jaringan</dt><dd>Menguji</dd></div>
-            <div data-status="baik"><dt>Master password</dt><dd>Tidak dikirim</dd></div>
+            <div data-sistem="enkripsi"><dt>AES-GCM 256</dt><dd>Testing</dd></div>
+            <div data-sistem="turunan"><dt>PBKDF2 SHA-256</dt><dd>Testing</dd></div>
+            <div data-sistem="jalur"><dt>Data path</dt><dd>Testing</dd></div>
+            <div data-sistem="jaringan"><dt>Network</dt><dd>Testing</dd></div>
+            <div data-status="baik"><dt>Master password</dt><dd>Never sent</dd></div>
           </dl>
         </div>
-        <div class="wujud" role="group" aria-label="Wujud VERONICA" hidden>
-          <p class="kepala-alat"><span>Wujud</span><span class="wujud-nama">Siaga</span></p>
+        <div class="wujud" role="group" aria-label="VERONICA forms" hidden>
+          <p class="kepala-alat"><span>Forms</span><span class="wujud-nama">Standby</span></p>
           <div class="sarang">
-            <button type="button" data-wujud="semua" aria-label="Siaga" title="Siaga" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg></button>
+            <button type="button" data-wujud="semua" aria-label="Standby" title="Standby" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg></button>
             <button type="button" data-wujud="login" aria-label="Robot" title="Robot" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M12 7L6 11v9M12 7l6 4v9"/></svg></button>
-            <button type="button" data-wujud="portfolio" aria-label="Antena" title="Antena" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg></button>
-            <button type="button" data-wujud="kartu" aria-label="Modul lepas" title="Modul lepas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg></button>
-            <button type="button" data-wujud="catatan" aria-label="Kaki mekar" title="Kaki mekar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg></button>
-            <button type="button" data-wujud="favorit" aria-label="Bintang" title="Bintang" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+            <button type="button" data-wujud="portfolio" aria-label="Antenna" title="Antenna" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg></button>
+            <button type="button" data-wujud="kartu" aria-label="Split modules" title="Split modules" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg></button>
+            <button type="button" data-wujud="catatan" aria-label="Mecha legs" title="Mecha legs" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg></button>
+            <button type="button" data-wujud="favorit" aria-label="Star" title="Star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
           </div>
         </div>
         <div class="pindai">
@@ -77,18 +78,18 @@
               <image href="kapal-samping.svg" y="38" width="472" height="386"/>
               <g class="sasaran"><circle cx="202" cy="235" r="66"/><circle cx="202" cy="235" r="78" pathLength="8"/></g>
               <path d="M202 157V22h20M92 300v112h20"/>
-              <text x="230" y="29">Reaktor inti</text><text x="120" y="419">Pelindung</text>
+              <text x="230" y="29">Core reactor</text><text x="120" y="419">Shield</text>
             </svg>
             <i></i>
           </div>
-          <p class="nama-layar">Tampak bawah</p>
-          <p class="ajakan-part">Klik bagian kapal untuk penjelasannya</p>
+          <p class="nama-layar">Bottom view</p>
+          <p class="ajakan-part">Click a ship part to learn more</p>
           <div class="part" role="status" hidden>
             <h2></h2>
             <p></p>
-            <p><b>Di brankas:</b> <span></span></p>
+            <p><b>In the vault:</b> <span></span></p>
           </div>
-          <button type="button" class="tutup-part" aria-label="Tutup penjelasan" hidden>Tutup</button>
+          <button type="button" class="tutup-part" aria-label="Close details" hidden>Close</button>
         </div>
       </div>
       <div class="panggung">
@@ -106,55 +107,55 @@
     </header>
     <main class="panel">
       <form id="form-masuk">
-        <p class="judul-alat" aria-hidden="true"><span>Otorisasi</span><span class="keadaan"><b>Siap</b><b>Memproses</b><b>Gagal</b></span></p>
-        <button type="button" class="tombol-musik" aria-label="Musik latar" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5H6l4.5 4v-13L6 9.5z"/><path class="gelombang" d="M15.6 16.2V7.6l5.6-1.4v8.4M15.6 16.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM21.2 14.6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path class="silang" d="M15 9.5l5 5M20 9.5l-5 5"/></svg></button>
-        <button type="button" class="tombol-suara" aria-label="Suara" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="gelombang" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-        <div class="judul-panel"><svg class="segel" viewBox="0 0 64 64" aria-hidden="true"><path class="bilah-kiri" d="M4 9h13l15 32v16z"/><path class="bilah-kanan" d="M60 9H47L32 41v16z"/><path class="lubang" d="M32 8a5.6 5.6 0 0 1 2.7 10.5L36 26.5h-8l1.3-8A5.6 5.6 0 0 1 32 8z"/></svg><h1>Masuk</h1></div>
-        <p class="ajakan">Password Anda dikunci di perangkat ini sebelum disimpan.</p>
+        <p class="judul-alat" aria-hidden="true"><span>Authorization</span><span class="keadaan"><b>Ready</b><b>Processing</b><b>Failed</b></span></p>
+        <button type="button" class="tombol-musik" aria-label="Background music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5H6l4.5 4v-13L6 9.5z"/><path class="gelombang" d="M15.6 16.2V7.6l5.6-1.4v8.4M15.6 16.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM21.2 14.6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path class="silang" d="M15 9.5l5 5M20 9.5l-5 5"/></svg></button>
+        <button type="button" class="tombol-suara" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="gelombang" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+        <div class="judul-panel"><svg class="segel" viewBox="0 0 64 64" aria-hidden="true"><path class="bilah-kiri" d="M4 9h13l15 32v16z"/><path class="bilah-kanan" d="M60 9H47L32 41v16z"/><path class="lubang" d="M32 8a5.6 5.6 0 0 1 2.7 10.5L36 26.5h-8l1.3-8A5.6 5.6 0 0 1 32 8z"/></svg><h1>Sign in</h1></div>
+        <p class="ajakan">Your passwords are locked on this device before they are stored.</p>
         <label for="masuk-username">Username</label>
         <input id="masuk-username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required data-fokus>
         <label for="masuk-master">Master password</label>
         <div class="isian">
           <input id="masuk-master" type="password" autocomplete="current-password" required data-rahasia>
-          <button type="button" data-lihat="masuk-master" aria-label="Lihat atau tutup master password">Lihat</button>
+          <button type="button" data-lihat="masuk-master" aria-label="Show or hide master password">Show</button>
         </div>
         <p class="pesan" role="alert"></p>
-        <button class="utama" type="submit">Buka brankas</button>
-        <p class="pindah">Belum punya akun? <button type="button" data-ke="daftar">Daftar</button></p>
+        <button class="utama" type="submit">Unlock vault</button>
+        <p class="pindah">No account yet? <button type="button" data-ke="daftar">Register</button></p>
       </form>
     </main>
   </div>
 
   <div class="gerbang" data-halaman="daftar" hidden>
-    <button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><span>Beranda</span></button>
+    <button type="button" class="tab-beranda" data-ke="beranda" aria-label="Back to home"><span>Home</span></button>
     <span class="lantai" aria-hidden="true"><i></i></span>
-    <p class="bilah-bawah" aria-hidden="true"><span>Brankas VERONICA</span><time data-jam></time></p>
+    <p class="bilah-bawah" aria-hidden="true"><span>VERONICA Vault</span><time data-jam></time></p>
     <header class="cetak-biru">
       <div class="cetak-kiri">
         <p class="nama-besar">VERONICA <small data-versi></small></p>
-        <nav class="tab-gerbang" aria-label="Pilih halaman">
-          <button type="button" data-ke="masuk">Masuk</button>
-          <span aria-current="page">Daftar</span>
+        <nav class="tab-gerbang" aria-label="Choose a page">
+          <button type="button" data-ke="masuk">Sign in</button>
+          <span aria-current="page">Register</span>
         </nav>
         <div class="sistem">
-          <p class="kepala-alat"><span>Pemeriksaan sistem</span><span data-sistem="hasil"></span></p>
+          <p class="kepala-alat"><span>System check</span><span data-sistem="hasil"></span></p>
           <dl class="spesifikasi">
-            <div data-sistem="enkripsi"><dt>AES-GCM 256</dt><dd>Menguji</dd></div>
-            <div data-sistem="turunan"><dt>PBKDF2 SHA-256</dt><dd>Menguji</dd></div>
-            <div data-sistem="jalur"><dt>Jalur data</dt><dd>Menguji</dd></div>
-            <div data-sistem="jaringan"><dt>Jaringan</dt><dd>Menguji</dd></div>
-            <div data-status="baik"><dt>Master password</dt><dd>Tidak dikirim</dd></div>
+            <div data-sistem="enkripsi"><dt>AES-GCM 256</dt><dd>Testing</dd></div>
+            <div data-sistem="turunan"><dt>PBKDF2 SHA-256</dt><dd>Testing</dd></div>
+            <div data-sistem="jalur"><dt>Data path</dt><dd>Testing</dd></div>
+            <div data-sistem="jaringan"><dt>Network</dt><dd>Testing</dd></div>
+            <div data-status="baik"><dt>Master password</dt><dd>Never sent</dd></div>
           </dl>
         </div>
-        <div class="wujud" role="group" aria-label="Wujud VERONICA" hidden>
-          <p class="kepala-alat"><span>Wujud</span><span class="wujud-nama">Siaga</span></p>
+        <div class="wujud" role="group" aria-label="VERONICA forms" hidden>
+          <p class="kepala-alat"><span>Forms</span><span class="wujud-nama">Standby</span></p>
           <div class="sarang">
-            <button type="button" data-wujud="semua" aria-label="Siaga" title="Siaga" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg></button>
+            <button type="button" data-wujud="semua" aria-label="Standby" title="Standby" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg></button>
             <button type="button" data-wujud="login" aria-label="Robot" title="Robot" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M12 7L6 11v9M12 7l6 4v9"/></svg></button>
-            <button type="button" data-wujud="portfolio" aria-label="Antena" title="Antena" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg></button>
-            <button type="button" data-wujud="kartu" aria-label="Modul lepas" title="Modul lepas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg></button>
-            <button type="button" data-wujud="catatan" aria-label="Kaki mekar" title="Kaki mekar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg></button>
-            <button type="button" data-wujud="favorit" aria-label="Bintang" title="Bintang" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+            <button type="button" data-wujud="portfolio" aria-label="Antenna" title="Antenna" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg></button>
+            <button type="button" data-wujud="kartu" aria-label="Split modules" title="Split modules" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg></button>
+            <button type="button" data-wujud="catatan" aria-label="Mecha legs" title="Mecha legs" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg></button>
+            <button type="button" data-wujud="favorit" aria-label="Star" title="Star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
           </div>
         </div>
         <div class="pindai">
@@ -163,18 +164,18 @@
               <image href="kapal-samping.svg" y="38" width="472" height="386"/>
               <g class="sasaran"><circle cx="202" cy="235" r="66"/><circle cx="202" cy="235" r="78" pathLength="8"/></g>
               <path d="M202 157V22h20M92 300v112h20"/>
-              <text x="230" y="29">Reaktor inti</text><text x="120" y="419">Pelindung</text>
+              <text x="230" y="29">Core reactor</text><text x="120" y="419">Shield</text>
             </svg>
             <i></i>
           </div>
-          <p class="nama-layar">Tampak bawah</p>
-          <p class="ajakan-part">Klik bagian kapal untuk penjelasannya</p>
+          <p class="nama-layar">Bottom view</p>
+          <p class="ajakan-part">Click a ship part to learn more</p>
           <div class="part" role="status" hidden>
             <h2></h2>
             <p></p>
-            <p><b>Di brankas:</b> <span></span></p>
+            <p><b>In the vault:</b> <span></span></p>
           </div>
-          <button type="button" class="tutup-part" aria-label="Tutup penjelasan" hidden>Tutup</button>
+          <button type="button" class="tutup-part" aria-label="Close details" hidden>Close</button>
         </div>
       </div>
       <div class="panggung">
@@ -192,30 +193,30 @@
     </header>
     <main class="panel">
       <form id="form-daftar">
-        <p class="judul-alat" aria-hidden="true"><span>Otorisasi</span><span class="keadaan"><b>Siap</b><b>Memproses</b><b>Gagal</b></span></p>
-        <button type="button" class="tombol-musik" aria-label="Musik latar" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5H6l4.5 4v-13L6 9.5z"/><path class="gelombang" d="M15.6 16.2V7.6l5.6-1.4v8.4M15.6 16.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM21.2 14.6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path class="silang" d="M15 9.5l5 5M20 9.5l-5 5"/></svg></button>
-        <button type="button" class="tombol-suara" aria-label="Suara" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="gelombang" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-        <div class="judul-panel"><svg class="segel" viewBox="0 0 64 64" aria-hidden="true"><path class="bilah-kiri" d="M4 9h13l15 32v16z"/><path class="bilah-kanan" d="M60 9H47L32 41v16z"/><path class="lubang" d="M32 8a5.6 5.6 0 0 1 2.7 10.5L36 26.5h-8l1.3-8A5.6 5.6 0 0 1 32 8z"/></svg><h1>Daftar</h1></div>
-        <p class="ajakan">Satu master password untuk membuka semuanya.</p>
+        <p class="judul-alat" aria-hidden="true"><span>Authorization</span><span class="keadaan"><b>Ready</b><b>Processing</b><b>Failed</b></span></p>
+        <button type="button" class="tombol-musik" aria-label="Background music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5H6l4.5 4v-13L6 9.5z"/><path class="gelombang" d="M15.6 16.2V7.6l5.6-1.4v8.4M15.6 16.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM21.2 14.6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path class="silang" d="M15 9.5l5 5M20 9.5l-5 5"/></svg></button>
+        <button type="button" class="tombol-suara" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="gelombang" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+        <div class="judul-panel"><svg class="segel" viewBox="0 0 64 64" aria-hidden="true"><path class="bilah-kiri" d="M4 9h13l15 32v16z"/><path class="bilah-kanan" d="M60 9H47L32 41v16z"/><path class="lubang" d="M32 8a5.6 5.6 0 0 1 2.7 10.5L36 26.5h-8l1.3-8A5.6 5.6 0 0 1 32 8z"/></svg><h1>Register</h1></div>
+        <p class="ajakan">One master password to unlock everything.</p>
         <label for="daftar-username">Username</label>
         <input id="daftar-username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" required data-fokus>
         <label for="daftar-master">Master password</label>
         <div class="isian">
           <input id="daftar-master" type="password" autocomplete="new-password" required data-rahasia aria-describedby="petunjuk-master">
-          <button type="button" data-lihat="daftar-master" aria-label="Lihat atau tutup master password">Lihat</button>
+          <button type="button" data-lihat="daftar-master" aria-label="Show or hide master password">Show</button>
         </div>
-        <p class="petunjuk" id="petunjuk-master">Minimal 8 karakter, lebih panjang lebih aman. Jangan pakai password yang sudah dipakai di tempat lain.</p>
+        <p class="petunjuk" id="petunjuk-master">At least 8 characters, and longer is safer. Never reuse a password from somewhere else.</p>
         <div class="kekuatan" data-kekuatan="daftar-master" data-skor="0"><i></i><span></span></div>
-        <label for="daftar-ulang">Ulangi master password</label>
+        <label for="daftar-ulang">Repeat master password</label>
         <input id="daftar-ulang" type="password" autocomplete="new-password" required data-rahasia>
         <div class="peringatan">
-          <strong>Master password tidak bisa dipulihkan.</strong>
-          <p>Kalau Anda lupa, semua isi brankas hilang. Admin pun tidak bisa membukanya.</p>
-          <label class="setuju"><input type="checkbox" required> Saya paham dan sudah mencatatnya di tempat aman</label>
+          <strong>Your master password cannot be recovered.</strong>
+          <p>If you forget it, everything in your vault is lost. Not even the admin can open it.</p>
+          <label class="setuju"><input type="checkbox" required> I understand and have written it down somewhere safe</label>
         </div>
         <p class="pesan" role="alert"></p>
-        <button class="utama" type="submit">Buat brankas</button>
-        <p class="pindah">Sudah punya akun? <button type="button" data-ke="masuk">Masuk</button></p>
+        <button class="utama" type="submit">Create vault</button>
+        <p class="pindah">Already have an account? <button type="button" data-ke="masuk">Sign in</button></p>
       </form>
     </main>
   </div>
@@ -233,10 +234,10 @@
   <header class="bilah" id="bilah" hidden>
     <img src="ikon.svg" alt="" width="32" height="32">
     <span class="merek-nama">VERONICA</span>
-    <button type="button" id="panggil-gama" aria-label="Panggil GAMA" aria-pressed="false" title="Panggil GAMA" hidden></button>
+    <button type="button" id="panggil-gama" aria-label="Summon GAMA" aria-pressed="false" title="Summon GAMA" hidden></button>
     <span class="user" id="nama-user"></span>
-    <button type="button" class="tombol-musik" aria-label="Musik latar" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5H6l4.5 4v-13L6 9.5z"/><path class="gelombang" d="M15.6 16.2V7.6l5.6-1.4v8.4M15.6 16.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM21.2 14.6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path class="silang" d="M15 9.5l5 5M20 9.5l-5 5"/></svg></button>
-    <button type="button" class="tombol-suara" aria-label="Suara" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="gelombang" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    <button type="button" class="tombol-musik" aria-label="Background music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5H6l4.5 4v-13L6 9.5z"/><path class="gelombang" d="M15.6 16.2V7.6l5.6-1.4v8.4M15.6 16.2a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM21.2 14.6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path class="silang" d="M15 9.5l5 5M20 9.5l-5 5"/></svg></button>
+    <button type="button" class="tombol-suara" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="gelombang" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
     <button type="button" id="tombol-atur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.1 4.9L10.3 2.1L13.7 2.1L13.9 4.9L15.7 5.7L17.8 3.8L20.2 6.2L18.3 8.3L19.1 10.1L21.9 10.3L21.9 13.7L19.1 13.9L18.3 15.7L20.2 17.8L17.8 20.2L15.7 18.3L13.9 19.1L13.7 21.9L10.3 21.9L10.1 19.1L8.3 18.3L6.2 20.2L3.8 17.8L5.7 15.7L4.9 13.9L2.1 13.7L2.1 10.3L4.9 10.1L5.7 8.3L3.8 6.2L6.2 3.8L8.3 5.7z"/><circle cx="12" cy="12" r="3.2"/></svg><span>Pengaturan</span></button>
     <button type="button" id="tombol-keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="daun" d="M4 3.5L12 6v15.5l-8-2.5z"/><path d="M4 3.5H15V7M15 17v2.5h-3M14 12h7.5M18.5 9l3 3-3 3"/></svg><span>Logout</span></button>
   </header>
@@ -246,17 +247,17 @@
     <span class="dunia" aria-hidden="true"><i class="awan-jauh"></i><i class="awan-tengah"></i></span>
     <span class="awan-depan" aria-hidden="true"></span>
     <h1 class="sr">VERONICA</h1>
-    <nav class="kapsul" aria-label="Menu utama">
-      <button type="button" class="pod" data-menu="about"><span><b>About</b><small>Mengenal VERONICA</small></span></button>
-      <button type="button" class="pod" data-menu="profile"><span><b>Profile</b><small>Tubuh dan wujudnya</small></span></button>
-      <button type="button" class="pod" data-menu="portfolio"><span><b>Portfolio</b><small>Karya dan proyek</small></span></button>
-      <button type="button" class="pod" data-menu="contact"><span><b>Contact</b><small>Hubungi pengembang</small></span></button>
-      <button type="button" class="pod" data-menu="multiverse"><span><b>Multiverse</b><small>Masuk ke brankas</small></span></button>
-      <button type="button" class="pod" data-menu="shoutbox"><span><b>Shoutbox</b><small>Tinggalkan pesan</small></span></button>
+    <nav class="kapsul" aria-label="Main menu">
+      <button type="button" class="pod" data-menu="about"><span><b>About</b><small>Meet VERONICA</small></span></button>
+      <button type="button" class="pod" data-menu="profile"><span><b>Profile</b><small>Body and forms</small></span></button>
+      <button type="button" class="pod" data-menu="portfolio"><span><b>Portfolio</b><small>Works and projects</small></span></button>
+      <button type="button" class="pod" data-menu="contact"><span><b>Contact</b><small>Reach the developer</small></span></button>
+      <button type="button" class="pod" data-menu="multiverse"><span><b>Multiverse</b><small>Enter the vault</small></span></button>
+      <button type="button" class="pod" data-menu="shoutbox"><span><b>Shoutbox</b><small>Leave a message</small></span></button>
     </nav>
-    <p class="mode" aria-hidden="true">Siaga</p>
+    <p class="mode" aria-hidden="true">Standby</p>
     <div class="pengunjung" id="pengunjung" role="img" hidden>
-      <span class="pengunjung-judul"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-4 2.8-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.8a3.6 3.6 0 0 1 0 6.400M18 14.200c2.200.9 3.5 3 3.5 5.8"/></svg>Pengunjung</span>
+      <span class="pengunjung-judul"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-4 2.8-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.8a3.6 3.6 0 0 1 0 6.400M18 14.200c2.200.9 3.5 3 3.5 5.8"/></svg>Visitors</span>
       <span class="pengunjung-hari" id="pengunjung-hari"></span>
       <span class="pengunjung-angka" id="pengunjung-angka"></span>
     </div>
@@ -264,76 +265,76 @@
       <strong aria-hidden="true">GAMA<small>Galactic Armor Mecha Awakening</small></strong>
       <p role="status"></p>
       <i aria-hidden="true"></i>
-      <button type="button" id="fusi-lewati">Lewati</button>
+      <button type="button" id="fusi-lewati">Skip</button>
     </div>
     <article class="isi-portfolio kartu-info" data-kartu="about" aria-labelledby="judul-about" hidden>
-      <header><p>About</p><button type="button" class="biasa kembali" data-tutup-kartu>Kembali</button></header>
+      <header><p>About</p><button type="button" class="biasa kembali" data-tutup-kartu>Back</button></header>
       <div class="gulir"><div data-konten="about">
-        <h1 id="judul-about" tabindex="-1">Penjaga rahasia yang tidak bisa membacanya</h1>
-        <p class="pembuka">VERONICA adalah brankas password dan ruang pamer karya dalam satu tempat. Setiap isi dikunci di perangkat Anda sebelum dikirim, jadi server hanya menyimpan data yang tidak bisa dibukanya.</p>
+        <h1 id="judul-about" tabindex="-1">The guardian that cannot read your secrets</h1>
+        <p class="pembuka">VERONICA is a password vault and a portfolio showroom in one place. Everything is locked on your device before it leaves, so the server only stores data it can never open.</p>
         <ol class="alur-kunci">
-          <li><b>Dikunci di perangkat Anda</b><span>Master password menurunkan kunci lewat 600.000 putaran PBKDF2, lalu setiap item dienkripsi AES-GCM 256.</span></li>
-          <li><b>Disimpan dalam keadaan terkunci</b><span>Yang sampai ke server hanya teks acak. Master password dan kuncinya tidak ikut dikirim.</span></li>
-          <li><b>Dibuka hanya oleh Anda</b><span>Isinya didekripsi di perangkat Anda dan hanya hidup di memori. Setelah 5 menit tanpa aktivitas, brankas menutup sendiri.</span></li>
+          <li><b>Locked on your device</b><span>Your master password derives a key through 600,000 rounds of PBKDF2, then every item is encrypted with AES-GCM 256.</span></li>
+          <li><b>Stored while locked</b><span>Only scrambled text reaches the server. Your master password and its key are never sent.</span></li>
+          <li><b>Opened only by you</b><span>Your data is decrypted on your device and lives only in memory. After 5 minutes of inactivity, the vault closes itself.</span></li>
         </ol>
-        <h2>Teknologi</h2>
-        <ul class="label-teknologi"><li>Web Crypto</li><li>WebGL tanpa library</li><li>JavaScript murni</li><li>Google Apps Script</li><li>Google Sheets</li><li>GitHub Pages</li></ul>
-        <h2>Sumber dan bacaan</h2>
+        <h2>Technology</h2>
+        <ul class="label-teknologi"><li>Web Crypto</li><li>WebGL, no libraries</li><li>Vanilla JavaScript</li><li>Google Apps Script</li><li>Google Sheets</li><li>GitHub Pages</li></ul>
+        <h2>Source and reading</h2>
         <ul class="tautan">
-          <li><a href="https://github.com/datalama404-glitch/veronica" target="_blank" rel="noopener noreferrer"><b>Kode sumber</b><span>Repositori VERONICA di GitHub</span></a></li>
-          <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API" target="_blank" rel="noopener noreferrer"><b>Web Crypto API</b><span>Mesin enkripsi bawaan browser</span></a></li>
-          <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer"><b>Panduan OWASP</b><span>Cara menyimpan password dengan benar</span></a></li>
-          <li><a href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer"><b>Have I Been Pwned</b><span>Periksa apakah email pernah bocor</span></a></li>
+          <li><a href="https://github.com/datalama404-glitch/veronica" target="_blank" rel="noopener noreferrer"><b>Source code</b><span>The VERONICA repository on GitHub</span></a></li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API" target="_blank" rel="noopener noreferrer"><b>Web Crypto API</b><span>The encryption engine built into your browser</span></a></li>
+          <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer"><b>OWASP guide</b><span>How to store passwords the right way</span></a></li>
+          <li><a href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer"><b>Have I Been Pwned</b><span>Check whether your email has ever leaked</span></a></li>
         </ul>
       </div></div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="profile" aria-labelledby="judul-profile" hidden>
-      <header><p>Profile</p><button type="button" class="biasa kembali" data-tutup-kartu>Kembali</button></header>
+      <header><p>Profile</p><button type="button" class="biasa kembali" data-tutup-kartu>Back</button></header>
       <div class="gulir"><div data-konten="profile">
         <h1 id="judul-profile" tabindex="-1">VERONICA</h1>
-        <p class="pembuka">Robot penjaga dengan empat modul zirah yang mengelilingi satu reaktor. Tenang saat berjaga, dan setiap tugas punya wujudnya sendiri.</p>
-        <dl class="data-robot"><div><dt>Peran</dt><dd>Penjaga brankas</dd></div><div><dt>Tubuh</dt><dd>4 modul, 4 roket, 1 inti</dd></div><div><dt>Wujud</dt><dd>6 bentuk</dd></div><div><dt>Tim</dt><dd>7 robot dan 1 pilot</dd></div></dl>
-        <h2>Kemampuan</h2>
-        <ul class="kemampuan"><li><b>Menyimpan</b> password, kartu, catatan, dan portfolio dalam satu brankas terkunci.</li><li><b>Membuat</b> password acak yang kuat, lalu mengosongkan clipboard setelah 30 detik.</li><li><b>Memamerkan</b> karya lewat delapan robot yang mengelilingi panggung.</li></ul>
+        <p class="pembuka">A guardian robot with four armor modules orbiting a single reactor. Calm on watch, with a different form for every mission.</p>
+        <dl class="data-robot"><div><dt>Role</dt><dd>Vault guardian</dd></div><div><dt>Body</dt><dd>4 modules, 4 rockets, 1 core</dd></div><div><dt>Forms</dt><dd>6 shapes</dd></div><div><dt>Team</dt><dd>7 robots and 1 pilot</dd></div></dl>
+        <h2>Abilities</h2>
+        <ul class="kemampuan"><li><b>Stores</b> passwords, cards, notes, and portfolios in one locked vault.</li><li><b>Generates</b> strong random passwords, then clears the clipboard after 30 seconds.</li><li><b>Showcases</b> your work through eight robots circling the stage.</li></ul>
         </div>
-        <h2>Coba wujudnya</h2>
-        <div class="coba-wujud" role="group" aria-label="Wujud VERONICA"><button type="button" data-coba="semua" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg>Siaga</button><button type="button" data-coba="login" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M12 7L6 11v9M12 7l6 4v9"/></svg>Robot</button><button type="button" data-coba="portfolio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg>Antena</button><button type="button" data-coba="kartu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg>Modul lepas</button><button type="button" data-coba="catatan" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg>Kaki mekar</button><button type="button" data-coba="favorit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Bintang</button></div>
+        <h2>Try its forms</h2>
+        <div class="coba-wujud" role="group" aria-label="VERONICA forms"><button type="button" data-coba="semua" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 5 10 4 15H8C7 13 8 8 12 3zM12 8v7M10 21h4"/></svg>Standby</button><button type="button" data-coba="login" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M12 7L6 11v9M12 7l6 4v9"/></svg>Robot</button><button type="button" data-coba="portfolio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M4 4l8 7 8-7M8 21h8"/></svg>Antenna</button><button type="button" data-coba="kartu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM16 5h4v14h-4zM12 9v6"/></svg>Split modules</button><button type="button" data-coba="catatan" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M12 8L3 19M12 8l9 11"/></svg>Mecha legs</button><button type="button" data-coba="favorit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Star</button></div>
       </div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="contact" aria-labelledby="judul-contact" hidden>
-      <header><p>Contact</p><button type="button" class="biasa kembali" data-tutup-kartu>Kembali</button></header>
+      <header><p>Contact</p><button type="button" class="biasa kembali" data-tutup-kartu>Back</button></header>
       <div class="gulir"><div data-konten="contact">
-        <h1 id="judul-contact" tabindex="-1">Hubungi pengembang</h1>
-        <p class="pembuka">Ada pertanyaan, saran, atau menemukan masalah? Kirim lewat GitHub. Pesannya terbuka untuk umum, jadi jangan menulis password atau data pribadi.</p>
+        <h1 id="judul-contact" tabindex="-1">Reach the developer</h1>
+        <p class="pembuka">Got a question, an idea, or found a bug? Send it through GitHub. Messages there are public, so never include passwords or personal data.</p>
         <ul class="tautan">
-          <li><a href="https://github.com/datalama404-glitch/veronica/issues/new" target="_blank" rel="noopener noreferrer"><b>Kirim pesan</b><span>Membuka formulir baru di GitHub</span></a></li>
-          <li><a href="https://github.com/datalama404-glitch/veronica/issues" target="_blank" rel="noopener noreferrer"><b>Lihat pertanyaan lain</b><span>Mungkin jawabannya sudah ada</span></a></li>
-          <li><a href="https://github.com/datalama404-glitch" target="_blank" rel="noopener noreferrer"><b>datalama404</b><span>Profil pengembang di GitHub</span></a></li>
+          <li><a href="https://github.com/datalama404-glitch/veronica/issues/new" target="_blank" rel="noopener noreferrer"><b>Send a message</b><span>Opens a new form on GitHub</span></a></li>
+          <li><a href="https://github.com/datalama404-glitch/veronica/issues" target="_blank" rel="noopener noreferrer"><b>Browse other questions</b><span>Your answer might already be there</span></a></li>
+          <li><a href="https://github.com/datalama404-glitch" target="_blank" rel="noopener noreferrer"><b>datalama404</b><span>Developer profile on GitHub</span></a></li>
         </ul>
       </div></div>
     </article>
     <article class="isi-portfolio kartu-info" data-kartu="shoutbox" aria-labelledby="judul-shoutbox" hidden>
-      <header><p>Shoutbox</p><button type="button" class="biasa kembali" data-tutup-kartu>Kembali</button></header>
+      <header><p>Shoutbox</p><button type="button" class="biasa kembali" data-tutup-kartu>Back</button></header>
       <div class="gulir">
-        <div data-konten="shoutbox"><h1 id="judul-shoutbox" tabindex="-1">Tinggalkan pesan</h1></div>
+        <div data-konten="shoutbox"><h1 id="judul-shoutbox" tabindex="-1">Leave a message</h1></div>
         <div class="dua">
         <form id="form-pesan" novalidate autocomplete="off">
-          <label for="pesan-nama">Nama</label>
+          <label for="pesan-nama">Name</label>
           <input id="pesan-nama" maxlength="30" required>
           <div class="kontak">
-            <div><label for="pesan-hp">No. HP <small>(opsional)</small></label><input id="pesan-hp" type="tel" inputmode="tel" maxlength="20" placeholder="Hanya dilihat admin"></div>
-            <div><label for="pesan-email">Email <small>(opsional)</small></label><input id="pesan-email" type="email" inputmode="email" maxlength="100" placeholder="Hanya dilihat admin"></div>
+            <div><label for="pesan-hp">Phone <small>(optional)</small></label><input id="pesan-hp" type="tel" inputmode="tel" maxlength="20" placeholder="Admin only"></div>
+            <div><label for="pesan-email">Email <small>(optional)</small></label><input id="pesan-email" type="email" inputmode="email" maxlength="100" placeholder="Admin only"></div>
           </div>
-          <label for="pesan-isi">Pesan</label>
+          <label for="pesan-isi">Message</label>
           <textarea id="pesan-isi" rows="2" maxlength="280" required aria-describedby="pesan-sisa"></textarea>
-          <p class="jebakan" aria-hidden="true"><label for="pesan-situs">Situs</label><input id="pesan-situs" tabindex="-1"></p>
+          <p class="jebakan" aria-hidden="true"><label for="pesan-situs">Website</label><input id="pesan-situs" tabindex="-1"></p>
           <p class="galat" role="alert"></p>
           <p class="berhasil" role="status"></p>
-          <div class="kirim"><button type="submit" class="utama">Kirim pesan</button>
-          <p class="petunjuk" id="pesan-sisa">Maksimal 280 karakter, tanpa tautan atau kontak.</p></div>
+          <div class="kirim"><button type="submit" class="utama">Send message</button>
+          <p class="petunjuk" id="pesan-sisa">Up to 280 characters, no links or contact details.</p></div>
         </form>
         <section aria-labelledby="judul-papan">
-        <h2 id="judul-papan">Pesan pengunjung</h2>
+        <h2 id="judul-papan">Visitor messages</h2>
         <p class="petunjuk" id="status-pesan" role="status"></p>
         <ul class="papan" id="daftar-pesan" tabindex="0" aria-labelledby="judul-papan"></ul>
         </section>
@@ -344,7 +345,7 @@
   </main>
 
   <main class="isi ruang" data-halaman="brankas" hidden>
-    <div class="balik khusus-tamu"><button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><span>Beranda</span></button></div>
+    <div class="balik khusus-tamu"><button type="button" class="tab-beranda" data-ke="beranda" aria-label="Back to home"><span>Home</span></button></div>
     <div class="saringan" role="group" aria-label="Filter">
       <button type="button" data-saring="" aria-pressed="true">Semua</button>
       <button type="button" data-saring="login" aria-pressed="false">Assignments</button>
@@ -390,12 +391,12 @@
       <article class="isi-portfolio" id="isi-portfolio" aria-labelledby="pf-judul" hidden>
         <header>
           <p id="pf-robot"></p>
-          <button type="button" class="biasa kembali" id="pf-tutup" aria-label="Kembali ke formasi">Kembali</button>
+          <button type="button" class="biasa kembali" id="pf-tutup" data-dua aria-label="Kembali ke formasi">Kembali</button>
         </header>
         <div id="pf-isi">
           <button type="button" class="pf-lihat" id="pf-lihat">
             <canvas id="pf-gambar" role="img" hidden></canvas>
-            <span aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.5 12.5L18 18M8.5 6v5M6 8.5h5"/></svg>Perbesar</span>
+            <span aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.5 12.5L18 18M8.5 6v5M6 8.5h5"/></svg><b data-dua>Perbesar</b></span>
           </button>
           <div class="pf-teks">
             <h1 id="pf-judul" tabindex="-1"></h1>
@@ -404,10 +405,10 @@
           </div>
         </div>
         <footer>
-          <a class="utama" id="pf-buka" target="_blank" rel="noopener noreferrer" hidden>Buka situs</a>
+          <a class="utama" id="pf-buka" data-dua target="_blank" rel="noopener noreferrer" hidden>Buka situs</a>
           <button type="button" class="biasa" id="pf-ubah"></button>
           <button type="button" class="biasa" id="pf-umum" hidden></button>
-          <span class="pf-geser" id="pf-geser" hidden><button type="button" class="biasa" id="pf-lanjut">Berikutnya</button> <span id="pf-nomor"></span></span>
+          <span class="pf-geser" id="pf-geser" hidden><button type="button" class="biasa" id="pf-lanjut" data-dua>Berikutnya</button> <span id="pf-nomor"></span></span>
         </footer>
       </article>
     </section>
@@ -652,7 +653,7 @@
     <footer>
       <h2 id="gambar-nama"></h2>
       <button type="button" class="biasa" id="gambar-dekat" hidden></button>
-      <button type="button" class="utama" id="gambar-tutup">Tutup</button>
+      <button type="button" class="utama" id="gambar-tutup" data-dua>Tutup</button>
     </footer>
     </div>
   </dialog>
@@ -661,18 +662,18 @@
   <footer class="kaki">
     <span class="kaki-latar"></span>
     <dl class="alur-kaki">
-      <div data-sistem="enkripsi"><dt>AES-GCM 256</dt><dd>Menguji</dd></div>
-      <div data-sistem="turunan"><dt>PBKDF2 SHA-256</dt><dd>Menguji</dd></div>
-      <div data-sistem="jalur"><dt>Jalur data</dt><dd>Memeriksa</dd></div>
-      <div data-sistem="jaringan"><dt>Jaringan</dt><dd>Memeriksa</dd></div>
-      <div><dt>Master password</dt><dd>Tidak dikirim</dd></div>
-      <div><dt>Kunci otomatis</dt><dd>5 menit</dd></div>
+      <div data-sistem="enkripsi"><dt>AES-GCM 256</dt><dd>Testing</dd></div>
+      <div data-sistem="turunan"><dt>PBKDF2 SHA-256</dt><dd>Testing</dd></div>
+      <div data-sistem="jalur"><dt>Data path</dt><dd>Checking</dd></div>
+      <div data-sistem="jaringan"><dt>Network</dt><dd>Checking</dd></div>
+      <div><dt>Master password</dt><dd>Never sent</dd></div>
+      <div><dt>Auto lock</dt><dd>5 minutes</dd></div>
     </dl>
-    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 2.5.0</span></p>
+    <p class="kaki-merek"><b>VERONICA</b> <span>Version 2.6.0</span></p>
     <p class="kaki-tab" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 2.5v5M16 2.5v5M8 14h.1M12 14h.1M16 14h.1M8 17.5h.1M12 17.5h.1"/></svg><time data-tanggal></time></p>
     <p class="kaki-tab" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2.5"/></svg><time data-pukul></time></p>
-    <p class="kaki-sisi">Data terenkripsi</p>
-    <p class="kaki-sisi">Sistem: <span data-sistem="hasil"></span></p>
+    <p class="kaki-sisi">Encrypted data</p>
+    <p class="kaki-sisi">System: <span data-sistem="hasil"></span></p>
   </footer>
 
   <p class="hak-cipta" id="hak-cipta" popover="manual"><b>&copy; Copyright 2026.</b> Angga Pratama Herlambang</p>

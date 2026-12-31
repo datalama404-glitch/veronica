@@ -68,7 +68,8 @@ const KONTEN = (() => {
   function pasang(menu, daftar) {
     if (!Object.hasOwn(MENU, menu)) return;
     const satu = (b) => daftar.find((d) => d.bentuk === b);
-    if (kecil(menu)) kecil(menu).textContent = satu('kapsul')?.isi || '';
+    // Keterangan lama yang tersimpan di server sama dengan bawaan sebelum situs berbahasa Inggris
+    const kapsul = satu('kapsul')?.isi || ''; if (kecil(menu)) kecil(menu).textContent = kapsul === 'Karya dan proyek' ? BAWAAN.portfolio[0].isi : kapsul;
     if (menu === 'multiverse') ajakan().textContent = satu('ajakan')?.isi || '';
     const w = wadah(menu); if (!w) return;
     const buka = satu('pembuka'); const h1 = buat('h1', '', buka?.judul || MENU[menu].nama); h1.id = `judul-${menu}`; h1.tabIndex = -1;

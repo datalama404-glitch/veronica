@@ -1,5 +1,11 @@
 # Changelog VERONICA
 
+## 2026-12-31: Versi 2.6.0
+
+- Semua yang dilihat pengunjung berbahasa Inggris: beranda, About, Profile, Contact, Shoutbox, Portfolio, halaman masuk dan daftar, layar memuat, adegan GAMA, serta kepala dan kaki halaman. Isi brankas setelah masuk tetap berbahasa Indonesia, kecuali kepala dan kaki halaman serta nama wujud robot.
+- Pesan galat dari server diterjemahkan di browser (`web/bahasa.js`, berkas baru), jadi `gas/Code.gs` tidak berubah.
+- Isi menu dan portfolio yang diatur lewat Konten situs tampil apa adanya sesuai yang ditulis admin.
+
 ## 2026-12-31: Versi 2.5.0
 
 - Halaman Masuk dan Daftar di PC mengikuti gambar pemilik: isinya berada di dua cangkang putih melengkung di tepi kiri dan kanan, dengan VERONICA di tengah.

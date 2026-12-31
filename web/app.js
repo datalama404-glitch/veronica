@@ -389,19 +389,26 @@ function mulaiTampilan() {
     for (const h of document.querySelectorAll('[data-halaman]')) h.hidden = h.dataset.halaman !== nama;
     // Pengunjung tanpa akun juga melihat kepala dan kaki halaman di beranda dan galeri portfolio
     document.body.classList.toggle('tamu', !sesi);
+    document.documentElement.lang = sesi ? 'id' : 'en';
+    for (const [e, teks] of DUA) e.textContent = kata(teks);
+    el('pf-tutup').setAttribute('aria-label', kata('Kembali ke formasi'));
     el('bilah').hidden = !sesi && !['beranda', 'brankas'].includes(nama);
     for (const p of document.querySelectorAll('[role="alert"]')) p.textContent = '';
     for (const i of document.querySelectorAll('[data-rahasia]')) {
       i.value = '';
       i.type = 'password';
     }
-    for (const t of document.querySelectorAll('[data-lihat]')) t.textContent = 'Lihat';
+    for (const t of document.querySelectorAll('[data-lihat]')) t.textContent = kata('Lihat');
     for (const k of document.querySelectorAll('[data-kekuatan]')) tampilkanKekuatan(k);
     // Yang bergulir hanya isi kartunya; kepala dan kaki halaman selalu terlihat
     for (const g of document.querySelectorAll(`[data-halaman="${nama}"], [data-halaman="${nama}"] form`)) g.scrollTop = 0;
     const fokus = document.querySelector(`[data-halaman="${nama}"] [data-fokus]`);
     if (fokus) fokus.focus();
   }
+
+  /** Untuk pengunjung bahasa Inggris, di dalam brankas bahasa Indonesia. */
+  const kata = (teks) => (sesi ? teks : INGGRIS(teks));
+  const DUA = [...document.querySelectorAll('[data-dua]')].map((e) => [e, e.textContent]);
 
   function pasangForm(idForm, teksSibuk, kerja) {
     const form = el(idForm);
@@ -413,12 +420,12 @@ function mulaiTampilan() {
       if (tombol.disabled) return;
       pesan.textContent = '';
       tombol.disabled = true;
-      tombol.textContent = teksSibuk;
+      tombol.textContent = kata(teksSibuk);
       const g = generasi;
       try {
         await kerja();
       } catch (err) {
-        if (g === generasi) pesan.textContent = err.message;
+        if (g === generasi) pesan.textContent = kata(err.message);
       } finally {
         tombol.disabled = false;
         tombol.textContent = teksAsli;
@@ -429,7 +436,7 @@ function mulaiTampilan() {
   function tampilkanKekuatan(wadah) {
     const { skor, label } = kekuatan(el(wadah.dataset.kekuatan).value);
     wadah.dataset.skor = skor;
-    wadah.querySelector('span').textContent = label ? `Kekuatan: ${label}` : '';
+    wadah.querySelector('span').textContent = label ? `${sesi ? 'Kekuatan' : 'Strength'}: ${kata(label)}` : '';
   }
 
   /** Dialog ya/tidak. */
@@ -522,7 +529,7 @@ function mulaiTampilan() {
     tampilkan('masuk');
     el('masuk-username').value = username;
     el('masuk-master').focus();
-    el('form-masuk').querySelector('[role="alert"]').textContent = pesan;
+    el('form-masuk').querySelector('[role="alert"]').textContent = kata(pesan);
     MUAT.sekejap('penuh', 'Mengunci brankas', 700);
     kirim('logout', [], token).catch(() => {});
   }
@@ -748,7 +755,7 @@ function mulaiTampilan() {
   function gambarPortfolio() {
     for (const b of document.querySelectorAll('.robot')) {
       const punya = milikRobot(Number(b.dataset.robot));
-      b.querySelector('b').textContent = punya.length ? punya[0].isi.judul + (punya.length > 1 ? ` +${punya.length - 1}` : '') : menungguKarya && !sesi ? 'Memuat…' : 'Soon';
+      b.querySelector('b').textContent = punya.length ? punya[0].isi.judul + (punya.length > 1 ? ` +${punya.length - 1}` : '') : menungguKarya && !sesi ? 'Loading…' : 'Soon';
       b.classList.toggle('berisi', punya.length > 0);
     }
     if (robotDibuka) isiPanelPortfolio();
@@ -777,15 +784,15 @@ function mulaiTampilan() {
     const isi = punya[urutanPortfolio]?.isi;
     const nama = document.querySelector(`.robot[data-robot="${robotDibuka}"] small`).textContent;
     el('isi-portfolio').classList.toggle('kosong', !isi);
-    el('pf-robot').textContent = robotDibuka > 8 ? `${nama} dari 8` : `${nama}, robot ${robotDibuka} dari 8`;
+    el('pf-robot').textContent = `${nama}${robotDibuka > 8 ? '' : `, robot ${robotDibuka}`} ${sesi ? 'dari' : 'of'} 8`;
     const tunggu = menungguKarya && !sesi;
-    el('pf-judul').textContent = isi ? isi.judul : tunggu ? 'Memuat…' : 'Soon';
+    el('pf-judul').textContent = isi ? isi.judul : tunggu ? 'Loading…' : 'Soon';
     const baris = [];
     for (const [k, v] of isi ? [['Tahun', isi.tahun], ['Peran atau klien', isi.username], ['Teknologi', isi.teknologi], ['Alamat', isi.url]] : []) {
-      if (v) baris.push(buat('dt', '', k), buat('dd', '', v));
+      if (v) baris.push(buat('dt', '', kata(k)), buat('dd', '', v));
     }
     el('pf-data').replaceChildren(...baris);
-    el('pf-catatan').textContent = isi ? isi.catatan : tunggu ? '' : `Belum ada portfolio di ${robotDibuka > 8 ? 'kapsul' : 'robot'} ini.`;
+    el('pf-catatan').textContent = isi ? isi.catatan : tunggu ? '' : sesi ? `Belum ada portfolio di ${robotDibuka > 8 ? 'kapsul' : 'robot'} ini.` : `No portfolio in this ${robotDibuka > 8 ? 'capsule' : 'robot'} yet.`;
     const url = isi && urlAman(isi.url);
     el('pf-buka').hidden = !url;
     if (url) el('pf-buka').href = url; else el('pf-buka').removeAttribute('href');
@@ -795,9 +802,9 @@ function mulaiTampilan() {
     el('pf-umum').setAttribute('aria-pressed', String(!!isi && sudahUmum(isi)));
     el('pf-umum').textContent = isi && sudahUmum(isi) ? 'Public: nyala' : 'Public: mati';
     el('pf-geser').hidden = punya.length < 2;
-    el('pf-nomor').textContent = `${urutanPortfolio + 1} dari ${punya.length}`;
-    el('pf-gambar').setAttribute('aria-label', isi ? `Gambar ${isi.judul}` : '');
-    el('pf-lihat').setAttribute('aria-label', isi ? `Perbesar gambar ${isi.judul}` : '');
+    el('pf-nomor').textContent = `${urutanPortfolio + 1} ${sesi ? 'dari' : 'of'} ${punya.length}`;
+    el('pf-gambar').setAttribute('aria-label', isi ? `${sesi ? 'Gambar' : 'Image of'} ${isi.judul}` : '');
+    el('pf-lihat').setAttribute('aria-label', isi ? `${sesi ? 'Perbesar gambar' : 'Enlarge image of'} ${isi.judul}` : '');
     gambarKe(el('pf-gambar'), isi?.gambar || '');
     if (isi?.gambar && !BOLA.src) BOLA.src = 'bola-robot.webp'; // disiapkan sebelum gambarnya diklik
   }
@@ -849,7 +856,7 @@ function mulaiTampilan() {
     gulir.classList.toggle('dekat', bisa && dekat);
     gulir.scrollTo(besar.clientWidth * x - gulir.clientWidth / 2, besar.clientHeight * y - gulir.clientHeight / 2);
     el('gambar-dekat').hidden = !bisa;
-    el('gambar-dekat').textContent = bisa && dekat ? 'Pas layar' : 'Dekatkan';
+    el('gambar-dekat').textContent = kata(bisa && dekat ? 'Pas layar' : 'Dekatkan');
   }
   /* Bola robot keluar dari gambar kecil, terbang ke tengah layar, membuka zirahnya, lalu gambarnya membesar dari lensanya.
      Ditutup: semuanya berjalan mundur. Satu angka saja, majuBola (0 tertutup, 1 terbuka), menentukan seluruh keadaannya. */
@@ -1390,8 +1397,8 @@ function mulaiTampilan() {
     if (k.hari) try { localStorage.setItem(KUNCI, k.hari); } catch { /* dihitung lagi lain kali */ }
     const angka = String(k.total).padStart(6, '0'); const papan = el('pengunjung-angka');
     papan.replaceChildren(...[...angka].map((_, i) => { const kotak = buat('i', i < angka.length - String(k.total).length ? 'nol' : ''); const pita = buat('b', '', '0123456789'); kotak.append(pita); return kotak; }));
-    el('pengunjung-hari').textContent = `+${k.hariIni.toLocaleString('id-ID')} hari ini`;
-    el('pengunjung').setAttribute('aria-label', `${k.total.toLocaleString('id-ID')} pengunjung, ${k.hariIni.toLocaleString('id-ID')} hari ini`);
+    el('pengunjung-hari').textContent = `+${k.hariIni.toLocaleString('en-US')} today`;
+    el('pengunjung').setAttribute('aria-label', `${k.total.toLocaleString('en-US')} visitors, ${k.hariIni.toLocaleString('en-US')} today`);
     el('pengunjung').hidden = false; void papan.offsetWidth; // digambar dari nol dulu, lalu angkanya berputar
     [...papan.children].forEach((kotak, i) => { const n = Number(angka[i]); const pita = kotak.firstChild; pita.style.transitionDelay = `${(angka.length - 1 - i) * 0.12}s`; pita.style.transform = `translateY(${-n * 10}%)`; });
   }
@@ -1400,7 +1407,7 @@ function mulaiTampilan() {
   function aturPanel(tutup) {
     for (const g of gerbang) {
       g.classList.toggle('tertutup', tutup);
-      for (const b of g.querySelectorAll('.engsel')) { b.setAttribute('aria-expanded', String(!tutup)); b.setAttribute('aria-label', tutup ? 'Tampilkan panel' : 'Sembunyikan panel'); b.title = b.getAttribute('aria-label'); }
+      for (const b of g.querySelectorAll('.engsel')) { b.setAttribute('aria-expanded', String(!tutup)); b.setAttribute('aria-label', INGGRIS(tutup ? 'Tampilkan panel' : 'Sembunyikan panel')); b.title = b.getAttribute('aria-label'); }
     }
   }
   for (const g of gerbang) for (const sisi of g.querySelectorAll('.cetak-kiri, .panel')) {
@@ -1722,26 +1729,26 @@ function mulaiTampilan() {
     const menunggu = pesanSaya().filter((s) => !pesanTampil.some((p) => p.nama === s.nama && p.pesan === s.pesan));
     simpanPesanSaya(menunggu);
     el('daftar-pesan').replaceChildren(...menunggu.map((p) => {
-      const li = barisPesan(p); li.dataset.status = 'tunggu'; li.append(buat('span', 'tanda', 'Menunggu ditinjau, baru terlihat oleh Anda')); return li;
+      const li = barisPesan(p); li.dataset.status = 'tunggu'; li.append(buat('span', 'tanda', 'Awaiting review, only visible to you')); return li;
     }), ...pesanTampil.map(barisPesan));
-    el('status-pesan').textContent = menunggu.length || pesanTampil.length ? '' : 'Belum ada pesan. Jadilah yang pertama.';
+    el('status-pesan').textContent = menunggu.length || pesanTampil.length ? '' : 'No messages yet. Be the first.';
   }
   async function muatPesan() {
-    el('status-pesan').textContent = 'Memuat pesan…';
+    el('status-pesan').textContent = 'Loading messages…';
     try {
       pesanTampil = await kirim('daftarPesan');
       gambarPesan();
     } catch (err) {
-      el('status-pesan').textContent = belumAktif(err);
+      el('status-pesan').textContent = INGGRIS(belumAktif(err));
     }
   }
   document.addEventListener('veronica:depan', ({ detail: { menu } }) => { if (menu === 'shoutbox' && !sesi) muatPesan(); });
   el('form-pesan').addEventListener('focusin', () => { ambilTiket().catch(() => {}); });
-  el('pesan-isi').addEventListener('input', () => { el('pesan-sisa').textContent = `${[...el('pesan-isi').value].length} dari 280 karakter, tanpa tautan atau kontak.`; });
+  el('pesan-isi').addEventListener('input', () => { el('pesan-sisa').textContent = `${[...el('pesan-isi').value].length} of 280 characters, no links or contact details.`; });
   pasangForm('form-pesan', 'Mengirim…', async () => {
     const berhasil = el('form-pesan').querySelector('.berhasil'); berhasil.textContent = '';
     const isi = { nama: el('pesan-nama').value, pesan: el('pesan-isi').value, hp: el('pesan-hp').value, email: el('pesan-email').value, situs: el('pesan-situs').value };
-    if (!isi.nama.trim() || !isi.pesan.trim()) throw new Error('Isi nama dan pesannya dulu.');
+    if (!isi.nama.trim() || !isi.pesan.trim()) throw new Error('Please fill in your name and message first.');
     const coba = async () => { try { return await kirim('kirimPesan', [{ ...isi, ...(await ambilTiket()) }]); } finally { tiket = null; } };
     try {
       await coba();
@@ -1755,8 +1762,8 @@ function mulaiTampilan() {
     simpanPesanSaya([{ nama: satuBaris(isi.nama), pesan: satuBaris(isi.pesan), waktu }, ...pesanSaya()]);
     gambarPesan(); el('daftar-pesan').scrollTop = 0;
     el('pesan-isi').value = '';
-    el('pesan-sisa').textContent = 'Maksimal 280 karakter, tanpa tautan atau kontak.';
-    berhasil.textContent = 'Terkirim. Orang lain bisa melihatnya setelah ditinjau admin.';
+    el('pesan-sisa').textContent = 'Up to 280 characters, no links or contact details.';
+    berhasil.textContent = 'Sent. Others will see it once the admin has reviewed it.';
   });
 
   async function muatModerasi() {
@@ -1816,7 +1823,7 @@ function mulaiTampilan() {
       const input = el(t.dataset.lihat);
       const terlihat = input.type === 'text';
       input.type = terlihat ? 'password' : 'text';
-      t.textContent = terlihat ? 'Lihat' : 'Tutup';
+      t.textContent = kata(terlihat ? 'Lihat' : 'Tutup');
     });
   }
   for (const k of document.querySelectorAll('[data-kekuatan]')) {

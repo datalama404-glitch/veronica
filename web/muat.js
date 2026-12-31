@@ -30,7 +30,7 @@ const MUAT = (() => {
     clearTimeout(penjaga);
     penjaga = setTimeout(batal, 45000); // jangan pernah mengunci layar kalau ada yang macet
     nilai = 0; tujuan = 0; laju = 100000 / lama; lalu = performance.now();
-    teks.textContent = keterangan;
+    teks.textContent = INGGRIS(keterangan);
     document.body.dataset.muat = jenis;
     wadah.hidden = false;
     tulis();
@@ -38,7 +38,7 @@ const MUAT = (() => {
   }
   function maju(n, keterangan) {
     tujuan = Math.max(tujuan, n);
-    if (keterangan) teks.textContent = keterangan;
+    if (keterangan) teks.textContent = INGGRIS(keterangan);
   }
   function batal() {
     ke++;

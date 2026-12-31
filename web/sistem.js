@@ -12,14 +12,14 @@
     }
     const baris = [...document.querySelector('.spesifikasi').children];
     const lulus = baris.filter((b) => b.dataset.status === 'baik').length;
-    for (const h of semua('hasil')) h.textContent = `${lulus} dari ${baris.length} baik`;
+    for (const h of semua('hasil')) h.textContent = `${lulus} of ${baris.length} OK`;
   }
 
   async function uji(nama, kerja) {
     try {
-      tulis(nama, await kerja(), 'Teruji');
+      tulis(nama, await kerja(), 'Verified');
     } catch {
-      tulis(nama, false, 'Tidak didukung');
+      tulis(nama, false, 'Unsupported');
     }
   }
 
@@ -40,15 +40,15 @@
   });
 
   const lokal = ['localhost', '127.0.0.1'].includes(location.hostname);
-  tulis('jalur', isSecureContext, location.protocol === 'https:' ? 'HTTPS' : lokal ? 'Lokal' : 'Tidak aman');
+  tulis('jalur', isSecureContext, location.protocol === 'https:' ? 'HTTPS' : lokal ? 'Local' : 'Not secure');
 
-  const jaringan = () => tulis('jaringan', navigator.onLine, navigator.onLine ? 'Terhubung' : 'Terputus');
+  const jaringan = () => tulis('jaringan', navigator.onLine, navigator.onLine ? 'Online' : 'Offline');
   addEventListener('online', jaringan);
   addEventListener('offline', jaringan);
   jaringan();
 
   // Nomor versi hanya ditulis di kaki halaman
-  const versi = document.querySelector('.kaki-merek span').textContent.replace('Versi ', 'v');
+  const versi = document.querySelector('.kaki-merek span').textContent.replace('Version ', 'v');
   for (const v of document.querySelectorAll('[data-versi]')) v.textContent = versi;
 
   const waktu = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
@@ -56,7 +56,7 @@
     ['[data-jam]', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...waktu }],
     ['[data-tanggal]', { day: 'numeric', month: 'short', year: 'numeric' }],
     ['[data-pukul]', waktu],
-  ].map(([q, bentuk]) => [document.querySelectorAll(q), new Intl.DateTimeFormat('id-ID', bentuk)]);
+  ].map(([q, bentuk]) => [document.querySelectorAll(q), new Intl.DateTimeFormat('en-GB', bentuk)]);
   const detak = () => { for (const [tempat, format] of jam) for (const j of tempat) if (j.offsetParent) j.textContent = format.format(new Date()); };
   setInterval(detak, 1000);
   detak();

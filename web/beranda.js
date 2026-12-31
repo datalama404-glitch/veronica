@@ -133,7 +133,7 @@ const BERANDA = (() => {
   function luncurkan() {
     if (fase !== 'luncur') return;
     if (!mesin || halaman.hidden) { selesaiLuncur(); return; }
-    tahan = false; waktu = 0; percepat = 1; batas = 9; api = 0; lama = performance.now(); halaman.querySelector('.mode').textContent = 'Aktivasi';
+    tahan = false; waktu = 0; percepat = 1; batas = 9; api = 0; lama = performance.now(); halaman.querySelector('.mode').textContent = 'Activation';
     ledakan = [[1.28, 0.9], ...LONTAR.map((t) => [t, 0.34])]; suara('wujud'); mulai();
   }
   function selesaiLuncur() {
@@ -174,7 +174,7 @@ const BERANDA = (() => {
   /* ---- Mode GAMA: dipanggil dari tombol VERONICA di kepala halaman, dan ditekan lagi untuk kembali ---- */
   const pemanggil = document.getElementById('panggil-gama');
   function tandaiTubuh() {
-    halaman.dataset.tubuh = tubuh; document.body.dataset.tubuh = tubuh; pemanggil.setAttribute('aria-pressed', String(gama())); pemanggil.setAttribute('aria-label', gama() ? 'Kembali ke VERONICA' : 'Panggil GAMA');
+    halaman.dataset.tubuh = tubuh; document.body.dataset.tubuh = tubuh; pemanggil.setAttribute('aria-pressed', String(gama())); pemanggil.setAttribute('aria-label', gama() ? 'Back to VERONICA' : 'Summon GAMA');
     halaman.querySelector('.mode').textContent = (gama() ? GAMA.NAMA : NAMA)[wujud];
   }
   async function panggil() {

@@ -541,7 +541,7 @@ const KAPAL3D = (() => {
     }
     return berubah;
   }
-  const NAMA = { semua: 'Siaga', login: 'Robot', portfolio: 'Antena', kartu: 'Modul lepas', catatan: 'Kaki mekar', favorit: 'Bintang' };
+  const NAMA = { semua: 'Standby', login: 'Robot', portfolio: 'Antenna', kartu: 'Split modules', catatan: 'Mecha legs', favorit: 'Star' };
   const TURUN = { semua: -0.6, login: 1.7, portfolio: -0.5, kartu: -0.3, catatan: 1.8, favorit: 1.2 };
   const LAMA = 1900; // lama terbang ke panel dan kembali
   const JEDA = 250; // menunggu efek loading hampir selesai, supaya penerbangannya terlihat
@@ -605,11 +605,11 @@ const KAPAL3D = (() => {
 
   /* ---- Bagian kapal di halaman masuk: nama saat ditunjuk, penjelasan di kolom kiri saat diklik ---- */
   const PART = { // urutan sama dengan nomor ruas
-    [INTI]: ['Reaktor inti', 'Jantung VERONICA. Tenaganya mengalir ke keempat modul dan pendorong.', 'master password adalah intinya. Hanya Anda yang tahu, dan tidak pernah dikirim ke server.'],
-    [RUAS_HIDUNG]: ['Moncong modul', 'Ujung lapis baja yang membelah udara, dan membuka seperti kelopak di wujud Antena.', 'server hanya menerima data yang sudah terenkripsi, tidak pernah password aslinya.'],
-    [RUAS_DADA]: ['Zirah utama', 'Pelat baja paling tebal. Melindungi reaktor dan menjadi bahu saat berwujud Robot.', 'setiap item dikunci dengan AES-GCM 256 di perangkat Anda.'],
-    [RUAS_KAKI]: ['Kaki tempur', 'Menutup rapat saat terbang, lalu menekuk menjadi penopang saat mendarat.', 'brankas menutup sendiri setelah 5 menit tanpa aktivitas.'],
-    [RUAS_PENDORONG]: ['Roket pendorong', 'Empat roket di sela modul yang mendorong VERONICA seperti rudal.', 'master password diperkuat 600.000 putaran PBKDF2 supaya sulit ditebak.'],
+    [INTI]: ['Core reactor', 'The heart of VERONICA. Its power flows into all four modules and the thrusters.', 'your master password is the core. Only you know it, and it is never sent to the server.'],
+    [RUAS_HIDUNG]: ['Module nose', 'The armored tip that cuts through the air and opens like petals in Antenna form.', 'the server only ever receives encrypted data, never the real passwords.'],
+    [RUAS_DADA]: ['Main armor', 'The thickest steel plate. It shields the reactor and becomes the shoulders in Robot form.', 'every item is locked with AES-GCM 256 on your device.'],
+    [RUAS_KAKI]: ['Combat legs', 'Sealed tight in flight, then folding out as supports for landing.', 'the vault closes itself after 5 minutes of inactivity.'],
+    [RUAS_PENDORONG]: ['Rocket thrusters', 'Four rockets between the modules that launch VERONICA like a missile.', 'your master password is hardened with 600,000 rounds of PBKDF2, making it hard to guess.'],
   };
   // Titik tengah dan ukuran satu bagian, dihitung sekali dari modelnya
   const ukuran = {};
@@ -639,7 +639,7 @@ const KAPAL3D = (() => {
       if (!bagian) return;
       const [nama, cerita, brankas] = PART[bagian[1]];
       kotak.firstElementChild.textContent = nama;
-      uraian.textContent = lengkap ? `${cerita} Di brankas: ${brankas}` : '';
+      uraian.textContent = lengkap ? `${cerita} In the vault: ${brankas}` : '';
       const p = panggung.getBoundingClientRect(); const l = kotak.offsetWidth; const t = kotak.offsetHeight;
       const px = x - p.left; const py = y - p.top; const jarak = Math.min(130, p.width * 0.16);
       const diKiri = px < p.width / 2;
@@ -652,7 +652,7 @@ const KAPAL3D = (() => {
       dipilih = bagian;
       kiri.classList.toggle('ada-part', Boolean(bagian));
       isi.hidden = tutup.hidden = !bagian;
-      namaLayar.textContent = bagian ? 'Cetak biru' : 'Tampak bawah';
+      namaLayar.textContent = bagian ? 'Blueprint' : 'Bottom view';
       if (bagian) {
         const [nama, cerita, brankas] = PART[bagian[1]];
         isi.querySelector('h2').textContent = nama; isi.querySelector('p').textContent = cerita; isi.querySelector('span').textContent = brankas;

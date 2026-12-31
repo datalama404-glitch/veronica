@@ -376,7 +376,7 @@ const GAMA = (() => {
   };
   /** Sikap di samping kartu, menurut wujud VERONICA untuk menu yang sama (kapal3d.js) */
   const UNTUK = { semua: 'kokoh', login: 'otot', portfolio: 'antar', kartu: 'cekam', catatan: 'reaktor', favorit: 'seru' };
-  const NAMA = { semua: 'Siaga', login: 'Kuasa', portfolio: 'Persembahan', kartu: 'Cengkeram', catatan: 'Reaktor penuh', favorit: 'Seruan' };
+  const NAMA = { semua: 'Standby', login: 'Power', portfolio: 'Offering', kartu: 'Grip', catatan: 'Full reactor', favorit: 'Rally' };
   /** Menukar kanan dan kiri. */
   const cermin = (q) => [q[0], -q[1], -q[2], q[3], -q[4], -q[5], -q[6], q[7], -q[8], ...q.slice(13, 17), ...q.slice(9, 13), q[18], q[17], ...q.slice(23, 27), ...q.slice(19, 23), q[27], q[28]];
   /** Tubuh seberat ini tidak pernah benar-benar diam: dada naik turun, bahu menyusul, kepala mengawasi. */

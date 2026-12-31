@@ -179,8 +179,8 @@
   const tombolMusik = document.querySelectorAll('.tombol-musik');
   const simpan = (nama, nilai) => { try { localStorage.setItem(nama, nilai ? 'hidup' : 'mati'); } catch { /* tidak tersimpan, tetap berlaku sekarang */ } };
   const tulis = () => {
-    for (const t of tombol) { t.setAttribute('aria-pressed', hidup); t.title = hidup ? 'Matikan semua suara' : 'Hidupkan suara'; }
-    for (const t of tombolMusik) { t.setAttribute('aria-pressed', hidup && musik); t.title = hidup && musik ? 'Matikan musik' : 'Hidupkan musik'; }
+    for (const t of tombol) { t.setAttribute('aria-pressed', hidup); t.title = hidup ? 'Mute all sound' : 'Turn sound on'; }
+    for (const t of tombolMusik) { t.setAttribute('aria-pressed', hidup && musik); t.title = hidup && musik ? 'Mute music' : 'Play music'; }
   };
   for (const t of tombol) t.addEventListener('click', () => {
     hidup = !hidup;

@@ -14,7 +14,7 @@ const FUSI = (() => {
   /* ---- Babak, dalam detik ---- */
   const B = { panggil: 1.4, sinkron: 5.4, lepas: 7.3, pergi: 8.6, rakit: 13.0, jarak: 0.33, aktif: 19.2, turun: 21.6, awan: 24.7, rem: 26.0, selesai: 29.0 };
   const LAMA_KEMBALI = 4.6;
-  const TEKS = [[0.2, 'Protokol GAMA diaktifkan'], [1.8, 'Nova memanggil VERONICA'], [5.4, 'Sinkronisasi sistem'], [7.3, 'VERONICA melepas zirahnya'], [9.9, 'Formasi pengejaran'], [13.0, 'Penyatuan dimulai'], [19.0, 'Reaktor menyala'], [22.0, 'Memasuki atmosfer'], [24.9, 'Menembus awan'], [27.2, '']];
+  const TEKS = [[0.2, 'GAMA protocol engaged'], [1.8, 'Nova is calling VERONICA'], [5.4, 'Synchronizing systems'], [7.3, 'VERONICA sheds her armor'], [9.9, 'Pursuit formation'], [13.0, 'Fusion begins'], [19.0, 'Reactor online'], [22.0, 'Entering the atmosphere'], [24.9, 'Breaking through the clouds'], [27.2, '']];
   /* Urutan mengunci: kaki dulu, kepala terakhir. [bagian GAMA, potongan VERONICA]. Potongan: modul x 4 + (0 hidung, 1 dada, 2 kaki, 3 pendorong), 16 inti */
   const PASANG = [[13, 3], [14, 7], [11, 2], [12, 6], [9, 10], [10, 14], [0, 11], [1, 15], [15, 1], [5, 9], [6, 13], [7, 8], [8, 12], [3, 5], [4, 4], [2, 0]];
   const KUNCI = PASANG.map((_, i) => B.rakit + 0.75 + i * B.jarak);
