@@ -1395,6 +1395,19 @@ function mulaiTampilan() {
     el('pengunjung').hidden = false; void papan.offsetWidth; // digambar dari nol dulu, lalu angkanya berputar
     [...papan.children].forEach((kotak, i) => { const n = Number(angka[i]); const pita = kotak.firstChild; pita.style.transitionDelay = `${(angka.length - 1 - i) * 0.12}s`; pita.style.transform = `translateY(${-n * 10}%)`; });
   }
+  /* Halaman masuk dan daftar: kedua panelnya bisa digeser ke tepi, supaya VERONICA terlihat utuh */
+  const gerbang = [...document.querySelectorAll('.gerbang')];
+  function aturPanel(tutup) {
+    for (const g of gerbang) {
+      g.classList.toggle('tertutup', tutup);
+      for (const b of g.querySelectorAll('.engsel')) { b.setAttribute('aria-expanded', String(!tutup)); b.setAttribute('aria-label', tutup ? 'Tampilkan panel' : 'Sembunyikan panel'); b.title = b.getAttribute('aria-label'); }
+    }
+  }
+  for (const g of gerbang) for (const sisi of g.querySelectorAll('.cetak-kiri, .panel')) {
+    const b = buat('button', 'engsel'); b.type = 'button'; b.append(buat('i')); b.addEventListener('click', () => aturPanel(!g.classList.contains('tertutup'))); sisi.append(b);
+  }
+  aturPanel(false);
+  addEventListener('hashchange', () => aturPanel(false)); // pindah halaman: formulirnya selalu terlihat
   let karyaDimuat = false; let menungguKarya = false; // menunggu: judul robot masih "Memuat"
   async function muatKarya() {
     if (karyaDimuat || sesi) return;
@@ -1818,7 +1831,21 @@ function mulaiTampilan() {
   MUAT.penuhi().then((ya) => { if (ya) MUAT.batal(); if (luncur) BERANDA.luncurkan(); });
 }
 
-if (typeof document !== 'undefined') mulaiTampilan();
+/** Klik kanan memunculkan hak cipta. Kolom isian tetap memakai menu browser, supaya bisa menempel password. */
+function pasangHakCipta() {
+  const kartu = document.getElementById('hak-cipta'); if (!kartu.showPopover) return;
+  let jeda; const tutup = () => { clearTimeout(jeda); if (kartu.matches(':popover-open')) kartu.hidePopover(); };
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target.closest?.('input, textarea, [contenteditable]')) return;
+    e.preventDefault(); tutup(); kartu.showPopover();
+    const { offsetWidth: l, offsetHeight: t } = kartu; const muat = (x, ukuran, layar) => Math.max(8, Math.min(x, layar - ukuran - 8));
+    kartu.style.left = `${muat(e.clientX + 4, l, innerWidth)}px`; kartu.style.top = `${muat(e.clientY + 4, t, innerHeight)}px`;
+    jeda = setTimeout(tutup, 4000);
+  });
+  for (const n of ['pointerdown', 'wheel', 'keydown', 'hashchange', 'blur', 'resize']) addEventListener(n, tutup, { capture: true, passive: true });
+}
+
+if (typeof document !== 'undefined') { mulaiTampilan(); pasangHakCipta(); }
 if (typeof module !== 'undefined') {
   module.exports = {
     ITERASI, HURUF, buatSalt, turunkanKunci, enkripsi, dekripsi, kirim, masuk, daftarkan, pecahkanTeka, periksaMaster, keBase64, dariBase64,

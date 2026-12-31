@@ -25,5 +25,4 @@
 <g filter="url(#b1)"><g transform="scale(1 .2105)"><circle r="190" stroke="#ff2230" stroke-width="15" /></g></g>
 <g transform="scale(1 .2105)"><circle r="190" stroke="#ff3b42" stroke-width="9" /><circle r="190" stroke="#ffd9d2" stroke-width="3.5" /></g>
 </g>
-<g fill="#cfe0f2"><path d="M62 178l7 7v86l-7 7z" opacity=".55"/><path d="M458 178l-7 7v86l7 7z" opacity=".55"/><path d="M62 290l7-6v14l-7 6zM458 290l-7-6v14l7 6z" fill="#e0303a"/></g>
 </svg>

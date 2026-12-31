@@ -1,5 +1,16 @@
 # Changelog VERONICA
 
+## 2026-12-31: Versi 2.5.0
+
+- Halaman Masuk dan Daftar di PC mengikuti gambar pemilik: isinya berada di dua cangkang putih melengkung di tepi kiri dan kanan, dengan VERONICA di tengah.
+- Tombol bulat di tiap cangkang menggeser keduanya ke tepi, supaya VERONICA terlihat utuh. Tekan lagi untuk menampilkannya. Selama tersembunyi, formulirnya juga tidak bisa dijangkau keyboard.
+- Di HP tegak, formulirnya memakai cangkang yang sama dan turun ke bawah layar saat tombolnya ditekan. HP mendatar dan jendela PC yang sempit tetap memakai tampilan lama.
+- Di PC cangkangnya model 3D sungguhan yang digambar WebGL (`web/cangkang.js`, tanpa library luar): tepi membulat, cat putih berlapis bening, panel merah, baut, kaca cembung dengan pantulan, dan lampu cyan dan merah di balik kaca. Cangkang dan pantulannya miring mengikuti kursor dan berayun saat disembunyikan. Saat diam tidak digambar ulang. Tanpa WebGL, gambar `web/pod.svg` yang tampil.
+- Tombol Beranda (di semua halaman yang memilikinya) dan tiang di kiri dan kanan kapal memakai bahan dan cahaya yang sama dengan cangkang.
+- Berkas baru: `web/cangkang.js`, `web/pod.svg`, `web/tab-beranda.webp`, `web/tiang.webp`, dan `alat/panggang-tombol.js` yang membuat kedua gambar terakhir.
+- Klik kanan di halaman memunculkan "© Copyright 2026. Angga Pratama Herlambang", bukan menu browser. Kolom isian tetap memakai menu browser supaya bisa menyalin dan menempel. Ini bukan pengaman: kode halaman tetap bisa dibuka lewat pintasan browser.
+- `gas/Code.gs` tidak berubah.
+
 ## 2026-12-31: Versi 2.4.0
 
 - Menu Portfolio sekarang punya dua sesi. Gulir ke bawah (di HP: usap ke atas, atau tekan tombol "Portfolio lain") dan kedelapan robot naik keluar layar, digantikan delapan kapsul untuk portfolio lama. Gulir ke atas untuk kembali ke robot.

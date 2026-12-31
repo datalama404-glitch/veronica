@@ -18,6 +18,7 @@
   <script src="gama.js" defer></script>
   <script src="fusi.js" defer></script>
   <script src="beranda.js" defer></script>
+  <script src="cangkang.js" defer></script>
   <script src="konten.js" defer></script>
   <script src="sistem.js" defer></script>
   <script src="suara.js" defer></script>
@@ -39,7 +40,7 @@
   </div>
 
   <div class="gerbang" data-halaman="masuk" hidden>
-    <button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><svg viewBox="0 0 176 46" aria-hidden="true"><path class="sayap" d="M0 3.5L13 2l10.5 30-13-2.5zM176 3.5L163 2l-10.5 30 13-2.5z"/><path class="inti" d="M13.5 1.5Q88 4.5 162.5 1.5L149 37 88 44 27 37z"/><path class="kilap" d="M15 3.5Q88 6.5 161 3.5"/></svg><span>Beranda</span></button>
+    <button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><span>Beranda</span></button>
     <span class="lantai" aria-hidden="true"><i></i></span>
     <p class="bilah-bawah" aria-hidden="true"><span>Brankas VERONICA</span><time data-jam></time></p>
     <header class="cetak-biru">
@@ -125,7 +126,7 @@
   </div>
 
   <div class="gerbang" data-halaman="daftar" hidden>
-    <button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><svg viewBox="0 0 176 46" aria-hidden="true"><path class="sayap" d="M0 3.5L13 2l10.5 30-13-2.5zM176 3.5L163 2l-10.5 30 13-2.5z"/><path class="inti" d="M13.5 1.5Q88 4.5 162.5 1.5L149 37 88 44 27 37z"/><path class="kilap" d="M15 3.5Q88 6.5 161 3.5"/></svg><span>Beranda</span></button>
+    <button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><span>Beranda</span></button>
     <span class="lantai" aria-hidden="true"><i></i></span>
     <p class="bilah-bawah" aria-hidden="true"><span>Brankas VERONICA</span><time data-jam></time></p>
     <header class="cetak-biru">
@@ -343,7 +344,7 @@
   </main>
 
   <main class="isi ruang" data-halaman="brankas" hidden>
-    <div class="balik khusus-tamu"><button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><svg viewBox="0 0 176 46" aria-hidden="true"><path class="sayap" d="M0 3.5L13 2l10.5 30-13-2.5zM176 3.5L163 2l-10.5 30 13-2.5z"/><path class="inti" d="M13.5 1.5Q88 4.5 162.5 1.5L149 37 88 44 27 37z"/><path class="kilap" d="M15 3.5Q88 6.5 161 3.5"/></svg><span>Beranda</span></button></div>
+    <div class="balik khusus-tamu"><button type="button" class="tab-beranda" data-ke="beranda" aria-label="Kembali ke beranda"><span>Beranda</span></button></div>
     <div class="saringan" role="group" aria-label="Filter">
       <button type="button" data-saring="" aria-pressed="true">Semua</button>
       <button type="button" data-saring="login" aria-pressed="false">Assignments</button>
@@ -667,12 +668,14 @@
       <div><dt>Master password</dt><dd>Tidak dikirim</dd></div>
       <div><dt>Kunci otomatis</dt><dd>5 menit</dd></div>
     </dl>
-    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 2.4.0</span></p>
+    <p class="kaki-merek"><b>VERONICA</b> <span>Versi 2.5.0</span></p>
     <p class="kaki-tab" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 2.5v5M16 2.5v5M8 14h.1M12 14h.1M16 14h.1M8 17.5h.1M12 17.5h.1"/></svg><time data-tanggal></time></p>
     <p class="kaki-tab" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2.5"/></svg><time data-pukul></time></p>
     <p class="kaki-sisi">Data terenkripsi</p>
     <p class="kaki-sisi">Sistem: <span data-sistem="hasil"></span></p>
   </footer>
+
+  <p class="hak-cipta" id="hak-cipta" popover="manual"><b>&copy; Copyright 2026.</b> Angga Pratama Herlambang</p>
 
   <div class="info" role="status">
     <p id="info-kunci"></p>

@@ -10,7 +10,7 @@ const baca = (f) => fs.readFileSync(path.join(AKAR, 'web', f), 'utf8');
 const URL_CONTOH = 'https://script.google.com/macros/s/AKfycb_x-1/exec';
 const bahan = () => ({
   html: baca('index.html'), css: baca('style.css'), berkasGit: ['gas/Code.gs', 'gas/Config.contoh.gs'],
-  js: baca('app.js').replace(/^const API_URL = .*$/m, `const API_URL = '${URL_CONTOH}';`) + baca('muat.js') + baca('cahaya.js') + baca('robot.js') + baca('kapal3d.js') + baca('galeri.js') + baca('gama.js') + baca('fusi.js') + baca('beranda.js') + baca('konten.js') + baca('sistem.js') + baca('suara.js'),
+  js: baca('app.js').replace(/^const API_URL = .*$/m, `const API_URL = '${URL_CONTOH}';`) + baca('muat.js') + baca('cahaya.js') + baca('robot.js') + baca('kapal3d.js') + baca('galeri.js') + baca('gama.js') + baca('fusi.js') + baca('beranda.js') + baca('cangkang.js') + baca('konten.js') + baca('sistem.js') + baca('suara.js'),
 });
 
 test('file web saat ini lolos kalau API_URL sudah diisi', () => {
