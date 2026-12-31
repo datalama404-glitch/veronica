@@ -1,5 +1,14 @@
 # Changelog VERONICA
 
+## 2026-12-31: Versi 2.2.0
+
+- Rampart digambar ulang menurut gambar pemilik: lambung merah tua berpanel, reaktor bundar dengan kipas dan pipa, kisi-kisi, baut, pelat perak di sisi, dan dua roket pendorong yang bisa lepas.
+- Adegan baru saat Rampart membuka kartu: kedua roketnya lepas, terbang berpilin mengelilingi lambung, lalu lengan robotnya menjepit tepi kartu dan menyangganya dengan percikan las. Kartunya terbuka dari garis tengah. Saat ditutup, jepitan dilepas dan kedua roket terpasang lagi. Di HP kedua roket berjajar di atas kartu.
+- Semua kartu (menu, Portfolio, brankas, formulir item, Pengaturan, dan dialog) memakai bingkai baru: logam abu-abu bertingkat, lampu merah di sudut, garis cahaya biru di dalam, serta hiasan segi enam dan sirkuit. Tombol biasa mendapat siku cahaya di sudutnya.
+- Di HP, judul "Isi brankas" dan tombol "Tambah item" tidak lagi patah menjadi dua baris.
+- Di HP yang diputar mendatar, deretan kategori disembunyikan selama kartu Portfolio terbuka, supaya ruang isinya lebih tinggi.
+- Berkas baru: `web/bingkai-kartu.svg`. `gas/Code.gs` tidak berubah.
+
 ## 2026-12-31: Versi 2.1.1
 
 - Kepala dan kaki halaman di HP dan tablet (sampai lebar 1120 px) dibuat menurut dua gambar pemilik: bingkai logam terang, jendela kaca biru tembus pandang (latar halaman terlihat di baliknya), pelat logo segi enam di tengah, dan garis merah menyala. Kaki halaman adalah cerminnya, dengan lambang V di tengah. Tampilan PC tidak berubah.

@@ -13,7 +13,7 @@
   --galat: #ffa79c;
   --kuning: #ffc95c;
   --teknik: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
-  color-scheme: dark;
+  color-scheme: dark; --kb: .84;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -342,7 +342,9 @@ input:autofill { box-shadow: inset 0 0 0 60px var(--isian); -webkit-text-fill-co
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ikon { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .biasa, .hapus { flex: none; height: 44px; padding: 0 16px; color: var(--tinta); background: var(--permukaan); border: 1px solid var(--garis-terang); border-radius: 3px; }
-.biasa:hover { background: var(--angkat); }
+.biasa:hover { background-color: var(--angkat); }
+.biasa:not(.kembali) { --c: linear-gradient(#7fdcff 0 0); border-color: rgb(111 214 251 / .38); background: var(--c) 0 0 / 12px 2px, var(--c) 0 0 / 2px 12px, var(--c) 100% 0 / 12px 2px, var(--c) 100% 0 / 2px 12px, var(--c) 0 100% / 12px 2px, var(--c) 0 100% / 2px 12px, var(--c) 100% 100% / 12px 2px, var(--c) 100% 100% / 2px 12px; background-repeat: no-repeat; background-origin: border-box; background-color: rgb(8 44 92 / .8); }
+.biasa:not(.kembali):hover { background-color: rgb(20 82 140 / .85); }
 /* Tombol Kembali: bingkai logam dengan garis cahaya di dalamnya */
 button.kembali, .isi-portfolio button.kembali { position: relative; display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px 0 18px; font: 700 1.0625rem/1 var(--teknik); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: #b9f2ff; text-shadow: 0 0 10px rgb(80 215 255 / .75); border: 0 solid transparent; border-image: url(bingkai-kembali.svg) 24 fill / 24px; border-radius: 0; background: none; transition: filter .2s, color .2s; }
 button.kembali::before { content: ""; width: 30px; height: 22px; background: url(panah-kembali.svg) no-repeat; transition: transform .2s; }
@@ -352,7 +354,7 @@ button.kembali:active { filter: brightness(.9); }
 button.kembali:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .isi { max-width: 860px; margin: 0 auto; padding: 24px; }
 .bidang, .sempit form:is(#form-item, #form-konten), #halaman-atur {
-  position: relative; border: solid transparent; border-width: 26px 28px; border-image: url(bingkai-logam.svg) 36 fill; border-image-width: 36px;
+  position: relative; border: solid transparent; border-width: 36px 38px; border-image: url(bingkai-kartu.svg) 136 216 fill / calc(136px * var(--kb)) calc(216px * var(--kb)); /* bingkai logam berlampu; --kb: besarnya */
 }
 .rincian dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; margin: 0; padding: 8px 14px 0; font-size: .9375rem; }
 .rincian dt { color: var(--redup); font-family: var(--teknik); }
@@ -484,7 +486,7 @@ body:has(.bilah:not([hidden])) { display: flex; flex-direction: column; }
 .ruang-kapal .kapal { animation: none; position: absolute; left: calc(50% - var(--s) * 125); top: calc(var(--s) * -50); width: calc(var(--s) * 250); height: calc(var(--s) * 250); }
 .saringan { position: relative; z-index: 4; }
 /* Kartu kaca: latar dan kapal tembus di belakangnya */
-.bidang { z-index: 1; border-image-source: url(bingkai-kaca.svg); }
+.bidang { z-index: 1; }
 /* Landasan: panggung gelap dengan cincin menyala. Ukurannya selalu sebanding dengan kanvas kapal */
 .landasan { position: absolute; left: calc(50% - var(--s) * 125); top: calc(var(--s) * -48); width: calc(var(--s) * 250); aspect-ratio: 520 / 536; pointer-events: none; }
 .landasan img { display: block; width: 100%; height: 100%; }
@@ -536,7 +538,7 @@ body:has(.bilah:not([hidden])) { display: flex; flex-direction: column; }
 .tanpa-3d .robot-label { position: static; display: block; min-width: 0; border: 0; opacity: 1; }
 .tanpa-3d .robot-label::before, .tanpa-3d .formasi::before { display: none; }
 
-.isi-portfolio { position: relative; z-index: 25; display: flex; flex-direction: column; min-height: 0; padding: 24px 28px; border: 0 solid transparent; border-image: url(bingkai-kaca.svg) 36 fill; border-image-width: 36px; }
+.isi-portfolio { position: relative; z-index: 25; display: flex; flex-direction: column; min-height: 0; padding: 36px 40px; border: 0 solid transparent; border-image: url(bingkai-kartu.svg) 136 216 fill / calc(136px * var(--kb)) calc(216px * var(--kb)); }
 .isi-portfolio > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .isi-portfolio > header p { margin: 0; color: var(--terang); font: 500 1rem/1.3 var(--teknik); }
 .isi-portfolio .biasa, .isi-portfolio .utama { width: auto; margin: 0; padding: 0 18px; }
@@ -558,6 +560,11 @@ body:has(.bilah:not([hidden])) { display: flex; flex-direction: column; }
   .isi-portfolio.gulung { animation: gulung .24s cubic-bezier(.5, 0, .8, .5) forwards; }
   .isi-portfolio.gulung.digenggam { animation-delay: .65s; } /* menunggu tentakel KRAKEN lepas */
   .isi-portfolio:not([hidden]) > * { animation: muncul .3s .26s backwards; }
+  /* RAMPART: kartunya terbuka dari garis tengah, ditarik kedua roketnya ke atas dan ke bawah */
+  .isi-portfolio[data-robot="2"]:not([hidden]) { animation: bentang-tegak .52s cubic-bezier(.2, .8, .25, 1); }
+  .isi-portfolio[data-robot="2"].gulung { animation: gulung-tegak .26s .30s cubic-bezier(.5, 0, .8, .5) forwards; }
+  @keyframes bentang-tegak { from { clip-path: inset(49.5% 0); } to { clip-path: inset(0); } }
+  @keyframes gulung-tegak { to { clip-path: inset(50% 0); } }
   @keyframes bentang { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
   @keyframes gulung { to { clip-path: inset(0 100% 0 0); } }
   @keyframes muncul { from { opacity: 0; } }
@@ -659,7 +666,7 @@ body:has(.bilah:not([hidden])) { display: flex; flex-direction: column; }
 /* HP yang diputar: seluruh isi kartu yang bergulir */
 @media (max-width: 1120px) and (max-height: 480px) { .bidang { overflow: hidden auto; } 
   .daftar { flex: none; overflow: visible; }
-  .isi-portfolio { flex: 1 1 0; padding: 14px 20px; } .isi-portfolio > header { margin-bottom: 4px; } .isi-portfolio > footer { margin-top: 4px; }
+  :root { --kb: .5; } .isi-portfolio { flex: 1 1 0; padding: 22px 24px; } .isi-portfolio > header { margin-bottom: 4px; } .isi-portfolio > footer { margin-top: 4px; }
   .isi-portfolio.kosong #pf-judul { margin: 0; font-size: 2.25rem; } .isi-portfolio.kosong #pf-catatan { display: none; }
   .galeri[data-fase="isi"] .formasi { position: absolute; inset: 0; height: auto; opacity: .25; }
   .status { margin: 8px 0; } .kepala { margin-bottom: 12px; } }
@@ -729,7 +736,7 @@ body.tamu .bilah .tombol-musik { margin-left: auto; }
 .beranda .mode { bottom: 6px; transition: opacity .3s; text-shadow: 0 1px 6px #01060f; }
 .beranda[data-fase="isi"] .mode { opacity: 0; }
 .beranda > .kartu-info { position: absolute; left: 12px; right: 12px; top: max(96px, min(200px, 23dvh)); max-height: calc(100% - max(96px, min(200px, 23dvh)) - 10px); }
-.kartu-info { padding: 20px 22px; border-image-source: url(bingkai-kaca.svg); }
+.kartu-info { padding: 30px 26px; }
 .kartu-info::before { content: ""; position: absolute; z-index: -1; inset: 7px; background: rgb(3 22 56 / .78); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px); }
 .kartu-info { isolation: isolate; }
 .gulir { min-height: 0; padding: 2px 6px 2px 2px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #5f94c8 transparent; }
@@ -764,7 +771,7 @@ body.tamu .bilah .tombol-musik { margin-left: auto; }
 @media (min-width: 900px), (max-height: 480px) {
   .beranda > .kartu-info { left: 34%; right: max(5%, 28px); top: 50%; max-height: calc(100% - 20px); transform: translateY(-50%); }
 }
-@media (min-width: 900px) { .kartu-info { padding: 26px 34px 26px 44px; } .kartu-info[data-kartu="contact"] { padding: 40px 64px; } }
+@media (min-width: 900px) { .kartu-info { padding: 38px 42px 38px 50px; } .kartu-info[data-kartu="contact"] { padding: 44px 64px; } }
 @media (prefers-reduced-motion: no-preference) {
   .beranda[data-fase="diam"] .langit::before { animation: hanyut 60s ease-in-out infinite alternate; }
   @keyframes hanyut { from { transform: translateX(-1.4%); } to { transform: translateX(1.4%); } }
@@ -824,7 +831,7 @@ input[type="file"]:not([type="checkbox"]) { height: auto; padding: 10px 14px; }
 .log time { flex: none; color: var(--redup); font-size: .875rem; }
 .log-gagal span { color: var(--galat); font-weight: 600; }
 
-dialog { background: none; width: min(440px, calc(100vw - 32px)); padding: 28px; color: inherit; border: 0 solid transparent; border-image: url(bingkai.svg) 24 fill; border-image-width: 24px; }
+dialog { --kb: .6; background: linear-gradient(rgb(4 26 64 / .94) 0 0) 50% 50% / calc(100% - 22px) calc(100% - 22px) no-repeat; width: min(460px, calc(100vw - 24px)); padding: 34px 32px 32px; color: inherit; border: 0 solid transparent; border-image: url(bingkai-kartu.svg) 136 216 fill / calc(136px * var(--kb)) calc(216px * var(--kb)); }
 dialog::backdrop { background: rgb(1 10 28 / .75); }
 dialog h2 { margin: 0 0 8px; font-size: 1.25rem; }
 dialog p { overflow-wrap: anywhere; }
@@ -871,7 +878,9 @@ dialog p { overflow-wrap: anywhere; }
 
 @media (max-width: 860px) {
   #halaman-atur { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .bidang, .sempit form:is(#form-item, #form-konten), #halaman-atur { border-width: 20px 18px; border-image-width: 28px; }
+  :root { --kb: .64; }
+  .bidang, .sempit form:is(#form-item, #form-konten), #halaman-atur { border-width: 26px 23px; }
+  .isi-portfolio:not(.kartu-info) { padding: 28px 25px; }
   .item-buka { padding: 10px 6px; gap: 10px; }
   .item { padding-right: 0; }
 }
@@ -1011,4 +1020,13 @@ body[data-tubuh="gama"] .bilah:not([hidden]) ~ .kaki { z-index: 2; }
 :is(.gulir, .situs, section, dialog) h2 { padding-left: 18px; }
 :is(h1, h2) small { text-transform: none; letter-spacing: 0; text-shadow: none; }
 .isi-portfolio.kosong #pf-judul { padding: 0; background: none; text-transform: none; letter-spacing: 0; }
-@media (max-width: 480px) { .kepala h1 { font-size: 1.3125rem; padding-left: 18px; } }
+@media (max-width: 480px) { .kepala { gap: 10px; } .kepala h1 { font-size: 1.1875rem; padding-left: 18px; white-space: nowrap; } .kepala .utama { padding: 0 14px; font-size: .9375rem; white-space: nowrap; } }
+/* HP mendatar: kartu Portfolio pendek, jadi ruangnya dipakai untuk isi */
+@media (max-width: 1120px) and (max-height: 480px) {
+  .isi-portfolio:not(.kartu-info) { padding: 16px 26px; }
+  .isi-portfolio:not(.kartu-info) > header button.kembali { height: 40px; }
+  .isi-portfolio:not(.kartu-info) > footer { margin-top: 2px; }
+  .ruang:has(.galeri[data-fase="isi"]) .saringan { display: none; }
+  .ruang:has(.galeri[data-fase="isi"]) .galeri { grid-row: 1 / -1; }
+  .isi-portfolio.kosong > footer { position: absolute; left: 26px; bottom: 16px; }
+}

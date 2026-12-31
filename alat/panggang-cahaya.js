@@ -17,7 +17,7 @@ function ambilModel() {
   return new Function(`${r}; ${s.slice(awal, akhir)}; // Bagian yang bergerak dihitung pada letak diamnya
     return [...ROBOT.RANCANGAN, ROBOT.pilot, ROBOT.KAPSUL[0], GAMA.rancang].map((f, i) => {
       const bidang = buatModel(f).bidang; const T = new Float32Array(256); for (let k = 0; k < 16; k++) T.set(ROBOT.SATU, k * 16);
-      if (i === ROBOT.RANCANGAN.length) ROBOT.gerakPilot(T, ROBOT.SIKAP.berdiri); else if (i === ROBOT.RANCANGAN.length + 2) GAMA.gerak(T, GAMA.SIKAP.siaga); else if (i > ROBOT.RANCANGAN.length) ROBOT.gerakKapsul(T, 0, 0, 0, 0); else ROBOT.GERAK[i]?.(T, 0, 0, 0);
+      if (i === ROBOT.RANCANGAN.length) ROBOT.gerakPilot(T, ROBOT.SIKAP.berdiri); else if (i === ROBOT.RANCANGAN.length + 2) GAMA.gerak(T, GAMA.SIKAP.siaga); else if (i > ROBOT.RANCANGAN.length) ROBOT.gerakKapsul(T, 0, 0, 0, 0); else ROBOT.GERAK[i]?.(T, 0, 0, 0, i === 1 ? ROBOT.PANGGANG_RAMPART : undefined);
       for (let j = 0; j < bidang.length; j += DATA) if (bidang[j + 11] > 28.5) {
         const [p, n] = ROBOT.lenturkan(T, bidang[j + 11], [...bidang.subarray(j, j + 3)], [...bidang.subarray(j + 3, j + 6)]); bidang.set([...p, ...n], j);
       } else if (bidang[j + 11] > 4.5) for (const [q, w] of [[0, 1], [3, 0]]) {

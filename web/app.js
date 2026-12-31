@@ -818,7 +818,7 @@ function mulaiTampilan() {
     const n = robotDibuka;
     robotDibuka = 0;
     if (langsung) kosongkanPanel();
-    else { const kraken = n === 8; el('isi-portfolio').classList.toggle('digenggam', kraken); el('isi-portfolio').classList.add('gulung'); tungguTutup = setTimeout(kosongkanPanel, kraken ? 880 : 230); }
+    else { const tunda = { 2: 560, 8: 880 }[n]; /* RAMPART dan KRAKEN melepas pegangannya dulu */ el('isi-portfolio').classList.toggle('digenggam', Boolean(tunda)); el('isi-portfolio').classList.add('gulung'); tungguTutup = setTimeout(kosongkanPanel, tunda || 230); }
     document.dispatchEvent(new CustomEvent('veronica:pulang', { detail: { langsung } }));
     if (!langsung) document.querySelector(`.robot[data-robot="${n}"]`).focus({ focusVisible: false });
   }
