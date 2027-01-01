@@ -1,5 +1,10 @@
 # Changelog VERONICA
 
+## 2027-01-01: Versi 2.7.1
+
+- Menu Semua pindah ke paling kiri, di sebelah Assignments, tidak lagi di bawah pelat VERONICA. Papan di sisi kiri dirapatkan supaya muat. Di HP urutannya memang sudah paling kiri.
+- Garis di kedua sisi pelat VERONICA dirapikan: satu sudut yang sejajar dengan tepi pelat dan tersambung ke rel, tidak lagi saling silang.
+
 ## 2027-01-01: Versi 2.7.0
 
 - GAMA dibentuk ulang menjadi zirah tempur raksasa menurut gambar pemilik: bahu dan lengan bawah besar, kepala rendah di antara bahu, reaktor segi enam cyan, lis emas yang mengalir dari dada ke lengan dan kaki, serta mesin dan hidrolik yang terlihat di sendinya. Bentuknya dipahat sendiri di kode, bukan model dari luar.

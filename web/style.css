@@ -652,12 +652,12 @@ button.kaki-sisi i { flex: none; width: 7px; height: 7px; border-radius: 50%; ba
   .bidang { max-height: 760px; }
   /* Setelah masuk: nama dan tombol akun di atas rel, papan menu tergantung di bawahnya. --d: jarak tengah papan dari tengah layar; relnya naik 3 derajat setelah 230px */
   body:not(.tamu) .bilah { height: 86px; background-image: url(rangka-menu.svg); } body:not(.tamu) .bilah .merek-nama { top: 8px; height: 76px; line-height: 76px; }
-  body:not(.tamu) .bilah :is(button, .user) { top: 0; height: 28px; line-height: 28px; } body:not(.tamu) .bilah :is(#tombol-atur, #tombol-keluar) { font-size: .9375rem; }
+  body:not(.tamu) .bilah :is(button, .user) { top: 0; height: 28px; line-height: 28px; } body:not(.tamu) .bilah :is(#tombol-atur, #tombol-keluar) { font-size: .9375rem; } body:not(.tamu) .bilah .user { height: 22px; line-height: 22px; }
   .saringan { --rel: 56px; grid-column: 1 / -1; justify-self: center; width: 1100px; height: 44px; padding: 0; overflow: visible; background: none; pointer-events: none; }
   .saringan button { --w: 120px; position: absolute; left: calc(50% + var(--d) - var(--w) / 2); top: calc(var(--rel) - max(0px, max(var(--d), -1 * var(--d)) - 230px) * .0524 - 82px - 12px / var(--z)); width: var(--w); padding-inline: 0; rotate: var(--r, -3deg); transform-origin: 50% 0; pointer-events: auto; }
-  .saringan button:nth-child(1) { --d: 0px; --w: 138px; --r: 0deg; top: calc(0px - 2px - 12px / var(--z)); height: 46px; }
-  .saringan button:nth-child(2) { --d: -408px; --w: 166px; --r: 3deg; }
-  .saringan button:nth-child(3) { --d: -248px; --w: 138px; --r: 3deg; }
+  .saringan button:nth-child(1) { --d: -542px; --w: 114px; --r: 3deg; }
+  .saringan button:nth-child(2) { --d: -397px; --w: 160px; --r: 3deg; }
+  .saringan button:nth-child(3) { --d: -242px; --w: 134px; --r: 3deg; }
   .saringan button:nth-child(4) { --d: 226px; --w: 112px; }
   .saringan button:nth-child(5) { --d: 353px; --w: 126px; }
   .saringan button:nth-child(6) { --d: 483px; --w: 120px; }
@@ -673,6 +673,8 @@ button.kaki-sisi i { flex: none; width: 7px; height: 7px; border-radius: 50%; ba
   .rincian:has(dt) { z-index: 2; display: block; position: absolute; inset: auto 16px 0; padding-bottom: 10px; background: rgb(2 19 47 / .95); border: 1px solid var(--garis-terang); }
 }
 
+/* Jendela sempit: papan paling kiri tetap di dalam layar */
+@media (min-width: 1121px) and (max-width: 1239px) { :root { --z: .9; } }
 @media (min-width: 1121px) and (max-height: 800px) { :root { --z: .8; } }
 @media (min-width: 1121px) and (max-height: 640px) { :root { --z: .62; } }
 /* Layar kecil yang pendek: panggung kapal mengalah untuk daftar */
