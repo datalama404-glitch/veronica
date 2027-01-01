@@ -162,10 +162,10 @@ const FUSI = (() => {
     nyalaApi.gama = titikMatriks(TG, 15); nyalaApi.p = g.p; nyalaApi.TG = TG;
   }
   function pasangUniform(u, gl) { gl.uniform4f(u.uSendi, 0, 0, 0, 0); gl.uniform2f(u.uLepas, 0, 0); gl.uniform1f(u.uTurun, 0); gl.uniformMatrix3fv(u.uR, false, kamera.R); }
-  function bayangan(u) { const { gl } = u; pasangUniform(u, gl); for (const b of daftarBadan) { gl.uniform4fv(u.uGerak, b.T); gl.drawArrays(gl.TRIANGLES, ...b.r); } }
+  function bayangan(u) { const { gl } = u; pasangUniform(u, gl); for (const b of daftarBadan) { gl.uniform4fv(u.uGerak, b.T); u.bayangkan(...b.r); } }
   function warnai(u, taruh, petak) {
     const { gl } = u; gl.clear(gl.DEPTH_BUFFER_BIT); pasangUniform(u, gl); taruh(kamera.x, kamera.y, kamera.s); gl.uniform4f(u.uPetak, ...petak); gl.uniform1f(u.uMerah, 0.10); gl.uniform1f(u.uKuat, 1);
-    for (const b of daftarBadan) { gl.uniform1f(u.uApi, 0); gl.uniform4fv(u.uGerak, b.T); gl.drawArrays(gl.TRIANGLES, ...b.r); }
+    for (const b of daftarBadan) { gl.uniform1f(u.uApi, 0); gl.uniform4fv(u.uGerak, b.T); u.padat(...b.r); }
     gl.depthMask(false); for (const b of daftarBadan) if (b.api) { gl.uniform1f(u.uApi, b.nyala * 0.62); gl.uniform4fv(u.uGerak, b.T); gl.drawArrays(gl.TRIANGLES, ...b.api); } gl.depthMask(true);
   }
 

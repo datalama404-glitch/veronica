@@ -1,5 +1,12 @@
 # Changelog VERONICA
 
+## 2027-01-01: Versi 2.7.2
+
+- Gambar 3D jauh lebih ringan dengan hasil gambar yang sama. Penyebab beratnya kartu grafis, bukan JavaScript: bagian yang tertutup ikut diwarnai, dan titik modelnya dihitung berulang. Sekarang kedalaman digambar dulu lewat program ringan di `web/kapal3d.js` (`padat`, `bayangkan`), jadi hanya bagian yang terlihat yang diwarnai.
+- Ketajaman tidak lagi diturunkan otomatis sampai setengah saat komputer sibuk, penyebab GAMA terlihat buram di PC. Kanvas tidak lebih kasar dari layarnya, kecuali geraknya sudah patah-patah.
+- Irama gambar: paling banyak sekitar 60 per detik di layar cepat, dan 30 saat adegannya tenang dan tidak ada yang menyentuh, atau saat kartu grafisnya tidak sanggup. Adegan gerak tetap penuh.
+- Bayangan di beranda dan galeri diperbarui bergiliran saat diam.
+
 ## 2027-01-01: Versi 2.7.1
 
 - Menu Semua pindah ke paling kiri, di sebelah Assignments, tidak lagi di bawah pelat VERONICA. Papan di sisi kiri dirapatkan supaya muat. Di HP urutannya memang sudah paling kiri.

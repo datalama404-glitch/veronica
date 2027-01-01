@@ -512,7 +512,7 @@ const KAPAL3D = (() => {
         vec3 c = w * mix(1., .30, logam) * (hangat * nk * sinar * 2.05 * mix(ao, 1., .55) + celah * ((n.y * .5 + .5) * .34 + .06));
         vec3 arah = normalize(reflect(-v, n) + clamp(vL, -12., 12.) * .045); float kotak = mix(.50, 1., sinar);
         c += studio(arah, kasar) * f * mix(1.25, 1.32, logam) * pantul * kotak;
-        c += studio(arah, .75) * w * (.40 - .16 * cat) * (1. - logam) * celah * kotak; // kilau serbuk logam di bawah pernis
+        if (logam < .995) c += studio(arah, .75) * w * (.40 - .16 * cat) * (1. - logam) * celah * kotak; // kilau serbuk logam di bawah pernis
         if (zirah > .5) {
           c += studio(arah, .40) * w * .34 * cat * celah * kotak; // serpih logam di bawah lapisan bening
           c += w * mix(1., .6, logam) * vec3(.62, .68, .78) * max(-n.y * .8 + .1, 0.) * ao * .55; // pantulan awan dari bawah
@@ -708,6 +708,30 @@ const KAPAL3D = (() => {
     };
   }
 
+  /* ---- Irama gambar: paling banyak sekitar 60 per detik di layar cepat, dan 30 selama adegannya tenang tanpa ada yang
+     menyentuh, jendelanya tidak dipakai, atau kartu grafisnya tidak sanggup. Ketajaman tetap penuh. ---- */
+  let sentuhan = performance.now();
+  for (const n of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(n, () => { sentuhan = performance.now(); }, { passive: true, capture: true });
+  function buatIrama() {
+    let hemat = false; let waktu = 0; let jumlah = 0; let lambat = 0; let pelan = false; let cobaLagi = 0; let jeda = 6000;
+    return {
+      /** true: gambar kali ini dilewati dulu. jarak: milidetik sejak gambar terakhir */
+      tunda(kini, jarak, santai) {
+        if (hemat && kini > cobaLagi) { hemat = false; waktu = jumlah = lambat = 0; } // beratnya bisa hanya sebentar, misalnya karena program lain
+        const beda = pelan; pelan = santai && (hemat || kini - sentuhan > 4000 || !document.hasFocus()); if (beda !== pelan) waktu = jumlah = lambat = 0;
+        return jarak >= 0 && jarak < (pelan ? 25 : 11);
+      },
+      /** Dipanggil tiap gambar. Mengembalikan rata-rata milidetik kalau tetap berat walau sudah dihemat, selain itu 0 */
+      berat(jarak) {
+        if (jarak <= 0 || jarak > 1000) return 0; waktu += jarak; jumlah++; if (waktu < 900) return 0;
+        const rata = waktu / jumlah; waktu = jumlah = 0; lambat = rata > (pelan ? 42 : hemat ? 26 : 19) ? lambat + 1 : 0; if (lambat < 2) return 0;
+        lambat = 0; if (!hemat) { hemat = true; cobaLagi = performance.now() + jeda; jeda = Math.min(jeda * 2, 120000); return 0; } return rata;
+      },
+    };
+  }
+  /** Ketajaman baru untuk perangkat yang tetap berat: tidak pernah lebih kasar dari layarnya, kecuali geraknya sudah patah-patah */
+  const turunkan = (mutu, r, rata) => Math.max(mutu * 0.8, Math.min(mutu, (rata > 70 ? 0.75 : Math.min(1.25, devicePixelRatio || 1)) / (r / mutu)));
+
   /** WebGL di satu kanvas: shader, data model, tekstur, bayangan, dan olahan layar. null kalau tidak didukung. */
   function buatMesin(kanvas, bahan) {
     const gl = kanvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
@@ -728,12 +752,26 @@ const KAPAL3D = (() => {
     gl.useProgram(program);
     const { model, cahaya: nilaiCahaya, peta: [petaL, petaT] = [1024, 1024] } = bahan();
     const penyangga = [0, 1, 2].map(() => gl.createBuffer()); let layarPenuh = 0; // layarPenuh: letak satu segitiga yang menutupi layar
+    /* Jalur kedalaman: untuk peta bayangan dan untuk menandai bagian terdepan. Letak titiknya dihitung dengan rumus yang sama,
+       tanpa warna, dan titik yang dipakai bersama beberapa segitiga cukup dihitung sekali. */
+    const penyanggaUrut = gl.getExtension('OES_element_index_uint') && gl.createBuffer();
+    function urutkan(data, jumlah) {
+      if (!penyanggaUrut) return;
+      const urut = new Uint32Array(jumlah); const bit = new Uint32Array(data.buffer); const ingat = new Int32Array(8192).fill(-1);
+      for (let i = 0; i < jumlah; i++) {
+        const a = i * DATA; let h = bit[a] ^ Math.imul(bit[a + 1], 0x9e3779b1) ^ Math.imul(bit[a + 2], 0x85ebca77) ^ Math.imul(bit[a + 11], 0xc2b2ae3d); h = (h ^ (h >>> 15) ^ (h >>> 7)) & 8191;
+        const b = ingat[h] * DATA; // cukup mengingat yang baru lewat: ingatan kartu grafis juga pendek
+        if (b >= 0 && bit[a] === bit[b] && bit[a + 1] === bit[b + 1] && bit[a + 2] === bit[b + 2] && bit[a + 10] === bit[b + 10] && bit[a + 11] === bit[b + 11]) urut[i] = ingat[h]; else ingat[h] = urut[i] = i;
+      }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, penyanggaUrut); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, urut, gl.STATIC_DRAW);
+    }
     /** Mengisi memori kartu grafis. Boleh dipanggil lagi dengan model yang lebih lengkap. */
     function isikan(m, cahaya) {
       const semua = new Float32Array(m.bidang.length + m.garis.length + m.api.length + 3 * DATA); layarPenuh = semua.length / DATA - 3;
       semua.set([-1, -1, 0], layarPenuh * DATA); semua.set([3, -1, 0], (layarPenuh + 1) * DATA); semua.set([-1, 3, 0], (layarPenuh + 2) * DATA);
       semua.set(m.bidang); semua.set(m.garis, m.bidang.length); semua.set(m.api, m.bidang.length + m.garis.length);
       const isiTepi = new Uint8Array(semua.length / DATA * 12); isiTepi.set(m.tepi);
+      urutkan(semua, m.bidang.length / DATA);
       for (const [no, isi] of [semua, cahaya(semua.length / DATA), isiTepi].entries()) { gl.bindBuffer(gl.ARRAY_BUFFER, penyangga[no]); gl.bufferData(gl.ARRAY_BUFFER, isi, gl.STATIC_DRAW); }
     }
     isikan(model, nilaiCahaya); gl.bindBuffer(gl.ARRAY_BUFFER, penyangga[0]);
@@ -861,14 +899,41 @@ const KAPAL3D = (() => {
       salin(b.warna, null, 1); gl.disable(gl.SCISSOR_TEST);
     }
 
-    return { gl, isikan, uGerak, uJatuh, uKartu, uCerai, rekamkan, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar };
+    // Program kedalaman disusun di belakang layar; sebelum siap, program utama yang dipakai
+    const serentak = gl.getExtension('KHR_parallel_shader_compile'); let dalam = null; let tempat = null; // tempat: [fungsi, letak di program kedalaman, nilai terakhir]
+    if (penyanggaUrut) {
+      dalam = gl.createProgram(); [[gl.VERTEX_SHADER, VERTEKS], [gl.FRAGMENT_SHADER, 'void main() { gl_FragColor = vec4(1.); }']].forEach(([jenis, isi]) => { const s = gl.createShader(jenis); gl.shaderSource(s, isi); gl.compileShader(s); gl.attachShader(dalam, s); });
+      for (const a of ['p', 'n', 'w', 'g', 'k', 'e', 'j']) gl.bindAttribLocation(dalam, gl.getAttribLocation(program, a), a);
+      gl.linkProgram(dalam);
+    }
+    const LETAK = new Map([[uR, 'r'], [uS, 's'], [uO, 'o'], [uGerak, 'gerak[0]'], [uCerai, 'cerai[0]'], [uJatuh, 'jatuh'], [uSendi, 'sendi'], [uLepas, 'lepas'], [uTurun, 'turun'], [uLantai, 'lantai'], [uWaktu, 'waktu'], [uApi, 'api'], [uBayang, 'bayang']]);
+    const nilai = new Map(); // nilai terakhir yang menentukan letak titik, untuk disalin ke program kedalaman
+    for (const f of ['uniform1f', 'uniform2f', 'uniform4f', 'uniform2fv', 'uniform4fv', 'uniformMatrix3fv']) { const asli = gl[f].bind(gl); gl[f] = (u, ...v) => { if (LETAK.has(u)) nilai.set(u, [asli, v]); asli(u, ...v); }; }
+    function dalamSiap() {
+      if (tempat) return true; if (!dalam || (serentak && !gl.getProgramParameter(dalam, serentak.COMPLETION_STATUS_KHR))) return false;
+      if (!gl.getProgramParameter(dalam, gl.LINK_STATUS)) { dalam = null; return false; }
+      tempat = new Map([...LETAK].map(([u, n]) => [u, gl.getUniformLocation(dalam, n)])); return true;
+    }
+    /** Hanya kedalaman, memakai letak dan sikap yang sedang berlaku. Warnanya harus sudah dimatikan dengan colorMask. */
+    function bayangkan(mulai, jumlah) {
+      if (!dalamSiap()) { gl.uniform1f(uPilih, 2); gl.drawArrays(gl.TRIANGLES, mulai, jumlah); gl.uniform1f(uPilih, 0); return; }
+      gl.useProgram(dalam); for (const [u, [f, v]] of nilai) if (tempat.get(u)) f(tempat.get(u), ...v);
+      gl.drawElements(gl.TRIANGLES, jumlah, gl.UNSIGNED_INT, mulai * 4); gl.useProgram(program);
+    }
+    /** Benda padat: kedalamannya dulu, baru warnanya. Yang tertutup tidak ikut diwarnai, hasil gambarnya sama. */
+    function padat(mulai, jumlah) {
+      gl.colorMask(false, false, false, false); gl.polygonOffset(1.2, 3); bayangkan(mulai, jumlah);
+      gl.colorMask(true, true, true, true); gl.polygonOffset(1, 1); gl.drawArrays(gl.TRIANGLES, mulai, jumlah);
+    }
+
+    return { gl, padat, bayangkan, isikan, uGerak, uJatuh, uKartu, uCerai, rekamkan, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar };
   }
 
   function pasang(gambar) {
     const kanvas = document.createElement('canvas');
     const mesin = buatMesin(kanvas, () => ({ model: (model ??= buatModel()), cahaya: bacaCahaya }));
     if (!mesin) return;
-    const { gl, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar } = mesin;
+    const { gl, padat, bayangkan, layarPenuh, bayangan, peta, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, uGaris, siapkanKecil, olahkan, mulaiOlah, selesaiOlah, gambarPijar } = mesin;
     kanvas.className = 'kapal kapal-3d';
     kanvas.setAttribute('aria-hidden', 'true');
     gambar.replaceWith(kanvas);
@@ -884,7 +949,7 @@ const KAPAL3D = (() => {
     let dekat = 1; let terbangSampai = 0; let semburan = 0; let terbangMulai = -1e9; let guling = 0; const geser = diRuang ? 0 : -1.7; let turun = geser; let tujuTurun = TURUN.semua;
     const lantai = diRuang ? -7.34 : -5.6; // letak cincin landasan, sama dengan di style.css // dekat: 1 saat kapal di atas landasan, 0 saat terbang
     let mati = false; let bingkai = 0; let lama = 0;
-    let mutu = 1; let pijar = true; const ukur = { mulai: 0, jumlah: 0, waktu: 0, lambat: 0, sebelum: 0, tetap: false };
+    let mutu = 1; let tajam = 1; const irama = buatIrama(); const mulaiBuka = performance.now(); // tajam: piksel kanvas per piksel halaman
     let putar = POSE.putar; let angguk = POSE.angguk; let laju = 0;
     let arahX = 0; let arahY = 0; // letak kursor di atas kapal, -1 sampai 1
     let pulang = false; // langsung kembali ke arah pandang semula, tanpa menunggu
@@ -907,9 +972,9 @@ const KAPAL3D = (() => {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); // tidak boleh dibaca selama ditulisi
       gl.bindFramebuffer(gl.FRAMEBUFFER, bayangan); gl.viewport(0, 0, 1024, 1024);
       gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false);
-      gl.uniform1f(uBayang, 1); gl.uniform1f(uPilih, 2); gl.uniform1f(uLantai, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, model.bidang.length / DATA);
-      gl.uniform1f(uBayang, 0); gl.uniform1f(uPilih, 0);
+      gl.uniform1f(uBayang, 1); gl.uniform1f(uLantai, 0);
+      bayangkan(0, model.bidang.length / DATA);
+      gl.uniform1f(uBayang, 0);
       gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, peta);
     }
 
@@ -1006,7 +1071,7 @@ const KAPAL3D = (() => {
       if (dekat > 0.01) gambarPantulan(skala);
       gl.viewport(0, 0, l, t);
       gl.uniform1f(uLantai, 0); gl.uniform1f(uKuat, 1);
-      gl.drawArrays(gl.TRIANGLES, 0, model.bidang.length / DATA);
+      padat(0, model.bidang.length / DATA);
       // Garis WebGL selalu 1 piksel; digambar dua kali bergeser supaya setebal garis cetak biru
       for (const x of batas > -9 ? [0, 1.1] : [0]) {
         gl.uniform2f(uO, x / l, x / t);
@@ -1014,31 +1079,14 @@ const KAPAL3D = (() => {
       }
       gl.uniform2f(uO, 0, 0);
       gambarApi(1);
-      if (pijar) gambarPijar();
-    }
-
-    /* Kalau komputer tidak sanggup sekitar 45 gambar per detik, ketajaman diturunkan bertahap, terakhir pijar dimatikan.
-       Kalau penurunan tidak mempercepat (misalnya layar memang 30 Hz), dikembalikan seperti semula. */
-    function jagaLancar(kini, jarak) {
-      if (ukur.tetap || jarak <= 0 || jarak > 1000) return;
-      ukur.mulai ||= kini;
-      if (kini - ukur.mulai < 2500) return; // saat halaman baru dibuka memang tersendat
-      ukur.waktu += jarak; ukur.jumlah++;
-      if (ukur.waktu < 900) return;
-      const rata = ukur.waktu / ukur.jumlah; ukur.jumlah = ukur.waktu = 0;
-      ukur.lambat = rata > 22 ? ukur.lambat + 1 : 0;
-      if (ukur.lambat < 2) return;
-      ukur.lambat = 0;
-      if (ukur.sebelum && rata < 45 && rata > ukur.sebelum * 0.93) { mutu = 1; pijar = true; ukur.tetap = true; }
-      else if (mutu > 0.55) { ukur.sebelum = rata; mutu = Math.max(0.5, mutu * (rata > 60 ? 0.6 : 0.8)); }
-      else { pijar = false; ukur.tetap = true; }
-      sesuaikan();
+      gambarPijar();
     }
 
     function langkah(kini) {
       bingkai = 0;
       if (mati || !kanvas.clientWidth) return;
-      jagaLancar(kini, kini - lama);
+      if (irama.tunda(kini, kini - lama, !seret && !laju && batas <= -9 && kini > terbangSampai && !tombol?.disabled)) { mulai(); return; }
+      if (kini - mulaiBuka > 2500) { const rata = irama.berat(kini - lama); if (rata) { mutu = turunkan(mutu, tajam, rata); sesuaikan(); } } // saat halaman baru dibuka memang tersendat
       const dt = Math.min(0.05, (kini - lama) / 1000); lama = kini;
       const diam = (kini - terakhir) / 1000;
       if (tunda > 0) tunda -= dt; else if (batas > -9) batas -= dt * 9;
@@ -1157,7 +1205,7 @@ const KAPAL3D = (() => {
     // Juga terpanggil saat halaman ditampilkan atau disembunyikan
     function sesuaikan() {
       // Kanvas besar digambar sedikit lebih kasar supaya tetap lancar
-      const r = Math.min(2, Math.max(1.5, devicePixelRatio || 1), Math.max(1, Math.sqrt(1.9e6 / (kanvas.clientWidth * kanvas.clientHeight || 1)))) * mutu;
+      const r = Math.min(2, Math.max(1.5, devicePixelRatio || 1), Math.max(1, Math.sqrt(1.9e6 / (kanvas.clientWidth * kanvas.clientHeight || 1)))) * mutu; tajam = r;
       const l = Math.round(kanvas.clientWidth * r); const t = Math.round(kanvas.clientHeight * r);
       if (!l || !t) return false;
       if (kanvas.width !== l || kanvas.height !== t) { kanvas.width = l; kanvas.height = t; }
@@ -1227,5 +1275,5 @@ const KAPAL3D = (() => {
 
   for (const g of document.querySelectorAll('img.kapal')) pasang(g);
   // Dipakai bersama oleh galeri.js dan beranda.js
-  return { DATA, BENTUK, NAMA, TURUN, pegas, BAGIAN, buatModel, buatMesin, bacaCahaya, modelUtama: () => (model ??= buatModel()), suara };
+  return { DATA, BENTUK, NAMA, TURUN, pegas, BAGIAN, buatModel, buatMesin, bacaCahaya, buatIrama, turunkan, modelUtama: () => (model ??= buatModel()), suara };
 })();

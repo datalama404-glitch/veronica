@@ -4,7 +4,7 @@
 'use strict';
 (() => {
   const galeri = document.querySelector('.galeri'); const formasi = galeri.querySelector('.formasi');
-  const { DATA, BENTUK, buatModel, buatMesin, bacaCahaya, modelUtama, suara, BAGIAN } = KAPAL3D;
+  const { DATA, BENTUK, buatModel, buatMesin, bacaCahaya, modelUtama, suara, BAGIAN, buatIrama, turunkan } = KAPAL3D;
   const N = ROBOT.NAMA.length; const PILOT = N + 1; const KAPSUL = N + 2; const SEMUA = N * 2; /* robot 0-7, lalu kapsul jadul 8-15 */ const BASTION = 2; const TITAN = 4; const VIPER = 5; const ORBIT = 6; const RAMPART = 1; const NOVA = 3; const KRAKEN = 7; const JARAK = 2 * Math.PI / N;
   const tenang = matchMedia('(prefers-reduced-motion: reduce)');
   const kabari = (nama, detail) => document.dispatchEvent(new CustomEvent(nama, { detail }));
@@ -771,6 +771,7 @@
   const GELADAK = [...ROBOT.SATU]; GELADAK[13] = ROBOT.DUDUKAN[1]; GELADAK[14] = ROBOT.DUDUKAN[2]; const PUSAT = [...ROBOT.SATU]; PUSAT[13] = -2.8;
   const petak = (no) => [no % 4 * 0.25, Math.floor(no / 4) / 3, 0.25, 1 / 3];
 
+  let giliran = -3;
   function gambarkan(kini) {
     const { gl, uGerak, uJatuh, uKartu, uR, uS, uO, uB, uSendi, uLepas, uWaktu, uApi, uPilih, uSorot, uSaja, uTurun, uLantai, uMerah, uKuat, uBayang, uPetak, bayangan, peta } = mesin;
     ukurKartu(); const penuh = tinggi + dasar; // tinggi kanvas seluruhnya
@@ -791,22 +792,26 @@
       ROBOT.gerakPilot(TP, q.sikap, q.menempel ? GELADAK : PUSAT); gl.uniform4fv(uGerak, TP);
       if (!q.menempel) gl.uniformMatrix3fv(uR, false, arah(q.hadap, q.angguk, q.guling));
     };
-    const badan = (no) => gl.drawArrays(gl.TRIANGLES, ...bagian[no].bidang);
+    const badan = (no) => mesin.padat(...bagian[no].bidang); const bayangkan = (no) => mesin.bayangkan(...bagian[no].bidang);
     // Bayangan semua robot dulu, masing-masing di petaknya sendiri. Pilot yang terbang punya petak sendiri.
     if (bayangan) {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, bayangan); gl.viewport(0, 0, 2048, 1536); gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.colorMask(false, false, false, false); gl.uniform1f(uBayang, 1); gl.uniform1f(uPilih, 2);
-      const keMana = (no) => gl.viewport(no % 4 * 512, Math.floor(no / 4) * 512, 512, 512);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bayangan); gl.enable(gl.SCISSOR_TEST);
+      gl.colorMask(false, false, false, false); gl.uniform1f(uBayang, 1);
+      const sudah = new Set(); const keMana = (no) => { const k = [no % 4 * 512, Math.floor(no / 4) * 512, 512, 512]; gl.viewport(...k); gl.scissor(...k); if (!sudah.has(no)) { sudah.add(no); gl.clear(gl.DEPTH_BUFFER_BIT); } };
+      // Di formasi geraknya pelan: bayangannya diperbarui bergiliran, kecuali robot yang sedang didekati
+      const bergilir = fase === 'formasi' && batas <= -9 && Math.abs(geser - sesi) < 0.01; if (bergilir) giliran++; else giliran = -3; let urut = 0;
       let kapsulTertutup = false;
       for (const p of daftar) {
         if (p.petak === 9) { if (kapsulTertutup) continue; kapsulTertutup = true; }
-        keMana(p.petak ?? p.i); wujud(p); badan(p.i);
+        if (giliran > 0 && (p.petak ?? 9) === 9 && (urut++ + giliran) % 3 && p.no !== dekat && p.no !== fokus) continue;
+        keMana(p.petak ?? p.i); wujud(p); bayangkan(p.i);
         const q = keadaanPilot(p, kini, waktu); if (!q) continue;
         if (!q.menempel) keMana(8);
-        wujudPilot(q); badan(PILOT);
+        wujudPilot(q); bayangkan(PILOT);
       }
-      gl.uniform1f(uBayang, 0); gl.uniform1f(uPilih, 0); gl.colorMask(true, true, true, true);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.uniform1f(uBayang, 0); gl.colorMask(true, true, true, true);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, peta);
     }
     gl.viewport(0, 0, kanvas.width, kanvas.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -899,18 +904,16 @@
     }
   }
 
-  let lambat = 0; let hitung = 0; let jumlahWaktu = 0;
+  const irama = buatIrama(); let tajam = 1;
   const gambarBesar = document.getElementById('dialog-gambar');
   function langkah(kini) {
     bingkai = 0;
     if (!mesin || !lebar || !kanvas.clientWidth) return;
     if (gambarBesar.open) { lama = kini; mulai(); return; } // tertutup gambar portfolio: adegannya diam, supaya bolanya mulus
-    const jarak = kini - lama; const dt = Math.max(0, Math.min(0.05, jarak / 1000)); lama = kini;
-    // Komputer lambat: ketajaman diturunkan bertahap
-    if (jarak > 0 && jarak < 1000 && batas <= -9) {
-      jumlahWaktu += jarak; hitung++;
-      if (jumlahWaktu > 900) { lambat = jumlahWaktu / hitung > 26 ? lambat + 1 : 0; jumlahWaktu = hitung = 0; if (lambat > 1) { lambat = 0; if (fase !== 'formasi' && cuplikan > 1) cuplikan = cuplikan > 3 ? 3 : 1; else if (mutu > 0.5) { mutu = Math.max(0.5, mutu * 0.75); sesuaikan(); } } }
-    }
+    const jarak = kini - lama; if (irama.tunda(kini, jarak, batas <= -9 && !seret && fase === 'formasi' && Math.abs(geser - sesi) < 0.01)) { mulai(); return; }
+    const dt = Math.max(0, Math.min(0.05, jarak / 1000)); lama = kini;
+    // Perangkat lambat: blur gerak dulu, ketajaman paling akhir
+    if (batas <= -9) { const rata = irama.berat(jarak); if (rata) { if (fase !== 'formasi' && cuplikan > 1) cuplikan = cuplikan > 3 ? 3 : 1; else if (fase === 'formasi' || cuplikan < 2) { mutu = turunkan(mutu, tajam, rata); sesuaikan(); } } }
     if (tenang.matches) batas = -9; else if (batas > -9) batas -= dt * 16;
     if (fase !== 'formasi') waktu += Math.min(0.3, Math.max(0, jarak / 1000));
     if (fase === 'pergi' && waktu > 1.78) fase = 'isi';
@@ -958,7 +961,7 @@
   function sesuaikan() {
     lebar = kanvas.clientWidth; tinggi = formasi.clientHeight; dasar = Math.max(0, kanvas.clientHeight - tinggi); if (tinggi && (galeri.dataset.fase === 'isi' || dipilih < 0)) tinggiIsi = tinggi;
     if (!lebar || !tinggi) return;
-    const r = Math.min(2, Math.max(1.25, devicePixelRatio || 1), Math.max(1, Math.sqrt(1.9e6 / (lebar * (tinggi + dasar))))) * mutu;
+    const r = Math.min(2, Math.max(1.25, devicePixelRatio || 1), Math.max(1, Math.sqrt(1.9e6 / (lebar * (tinggi + dasar))))) * mutu; tajam = r;
     const l = Math.round(lebar * r); const t = Math.round((tinggi + dasar) * r);
     if (kanvas.width !== l || kanvas.height !== t) { kanvas.width = l; kanvas.height = t; }
   }

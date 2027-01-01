@@ -5,7 +5,7 @@
 'use strict';
 const BERANDA = (() => {
   const halaman = document.querySelector('.beranda'); const nav = halaman.querySelector('.kapsul');
-  const { DATA, BENTUK, TURUN, NAMA, pegas, buatModel, buatMesin, bacaCahaya, modelUtama, suara } = KAPAL3D;
+  const { DATA, BENTUK, TURUN, NAMA, pegas, buatModel, buatMesin, bacaCahaya, modelUtama, buatIrama, turunkan, suara } = KAPAL3D;
   const tenang = matchMedia('(prefers-reduced-motion: reduce)');
   const diSamping = matchMedia('(min-width: 900px), (max-height: 480px)'); // letak kartu, sama dengan di style.css
   // Wujud VERONICA untuk tiap menu, memakai nama wujud di kapal3d.js. Urutannya: tiga di kiri, tiga di kanan
@@ -417,20 +417,21 @@ const BERANDA = (() => {
     const daftar = adegan ? FUSI.kapsul(waktu, detik, (i, d) => { fase = 'diam'; const p = kapsul(i, d); fase = 'fusi'; return p; }) : []; if (!adegan) for (let i = 0; i < N; i++) { const p = kapsul(i, detik); if (p) daftar.push(p); }
     gl.uniform2f(uSaja, -9, -9); gl.uniform2f(uSorot, -9, -9); gl.uniform1f(uTurun, 0); gl.uniform1f(uLantai, 0); gl.uniform1f(uB, batas); gl.uniform1f(uMerah, 0.35); gl.uniform4f(uKartu, 0, 0, 0, 0);
     gl.uniform1f(uWaktu, tenang.matches ? 0 : detik % 600);
-    const badan = (no) => gl.drawArrays(gl.TRIANGLES, ...bagian[no].bidang);
+    const badan = (no) => mesin.padat(...bagian[no].bidang); const bayangkan = (no) => mesin.bayangkan(...bagian[no].bidang);
     const wujudKapal = (v) => { const m = arah(v[3], v[4], v[5]); gl.uniform4f(uSendi, v[9], v[10], v[11], v[12]); gl.uniform2f(uLepas, v[13], v[14]); gl.uniformMatrix3fv(uR, false, m); return m; };
     const wujudKapsul = (p) => { gl.uniform4f(uSendi, 0, 0, 0, 0); gl.uniform2f(uLepas, 0, 0); ROBOT.gerakKapsul(T, p.detik, p.putar, p.buka, p.i); gl.uniform4fv(uGerak, T); gl.uniformMatrix3fv(uR, false, arah(p.hadap, p.angguk, p.guling)); };
     const wujudGama = (v, q) => { gl.uniform4f(uSendi, 0, 0, 0, 0); gl.uniform2f(uLepas, 0, 0); GAMA.gerak(T, q); modul = modulGama(v); GAMA.gerakModul(TM, T, modul); gl.uniform4fv(uGerak, T); gl.uniformMatrix3fv(uR, false, arah(v[3], v[4], v[5])); };
     if (bayangan) {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, bayangan); gl.enable(gl.SCISSOR_TEST); gl.colorMask(false, false, false, false);
-      gl.uniform1f(uBayang, 1); gl.uniform1f(uPilih, 2);
+      gl.uniform1f(uBayang, 1);
       const keMana = ([x, y, l, t]) => { const k = [x * 2048, y * 1536, l * 2048, t * 1536]; gl.viewport(...k); gl.scissor(...k); gl.clear(gl.DEPTH_BUFFER_BIT); };
-      keMana(PETAK_KAPAL); if (adegan) FUSI.bayangan(mesin); else if (kini8) { wujudGama(kini8, sikapKini); badan(FUSI.nomor() + 1); gl.uniform4fv(uGerak, TM); badan(FUSI.nomor() + 4); } else { wujudKapal(kini9); badan(0); }
+      // Saat diam geraknya pelan: bayangan badannya cukup sekali tiap dua gambar
+      if (adegan || fase !== 'diam' || terisi < 4 || terisi % 2) { keMana(PETAK_KAPAL); if (adegan) FUSI.bayangan(mesin); else if (kini8) { wujudGama(kini8, sikapKini); bayangkan(FUSI.nomor() + 1); gl.uniform4fv(uGerak, TM); bayangkan(FUSI.nomor() + 4); } else { wujudKapal(kini9); bayangkan(0); } }
       // Kapsul bergerak pelan: bayangannya cukup diperbarui dua per gambar, kecuali yang sedang terbang
       giliran = (giliran + 2) % N;
-      for (const p of daftar) { if (terisi > 3 && !p.depan && p.i !== giliran && p.i !== giliran + 1) continue; keMana(PETAK[p.i]); wujudKapsul(p); badan(KAPSUL); badan(HIASAN + p.i); }
-      terisi++; gl.disable(gl.SCISSOR_TEST); gl.uniform1f(uBayang, 0); gl.uniform1f(uPilih, 0); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, peta);
+      for (const p of daftar) { if (terisi > 3 && !p.depan && p.i !== giliran && p.i !== giliran + 1) continue; keMana(PETAK[p.i]); wujudKapsul(p); bayangkan(KAPSUL); bayangkan(HIASAN + p.i); }
+      terisi++; gl.disable(gl.SCISSOR_TEST); gl.uniform1f(uBayang, 0); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, peta);
     }
     gl.viewport(0, 0, kanvas.width, kanvas.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const taruh = (x, y, s, dx = 0, dy = 0) => { gl.uniform2f(uO, x / lebar * 2 - 1 + dx, 1 - y / tinggi * 2 + dy); gl.uniform2f(uS, 2 * s / lebar, 2 * s / tinggi); };
@@ -511,15 +512,13 @@ const BERANDA = (() => {
     });
   }
 
-  let lamaBingkai = 0; let lambat = 0; let hitung = 0; let jumlahWaktu = 0;
+  let lamaBingkai = 0; const irama = buatIrama(); let tajam = 1;
   function langkah(kini) {
     bingkai = 0;
     if (!mesin || !lebar || !kanvas.clientWidth) return;
-    const jarak = kini - lama; const dt = Math.max(0, Math.min(0.05, jarak / 1000)); lama = kini;
-    if (jarak > 0 && jarak < 1000 && batas <= -9) { // perangkat lambat: blur lalu ketajaman diturunkan
-      jumlahWaktu += jarak; hitung++;
-      if (jumlahWaktu > 900) { lambat = jumlahWaktu / hitung > 26 ? lambat + 1 : 0; jumlahWaktu = hitung = 0; if (lambat > 1) { lambat = 0; if (cuplikan > 1) cuplikan = cuplikan > 2 ? 2 : 1; else if (mutu > 0.5) { mutu = Math.max(0.5, mutu * 0.75); sesuaikan(); } } }
-    }
+    const jarak = kini - lama; if (irama.tunda(kini, jarak, batas <= -9 && (fase === 'diam' || (fase === 'isi' && waktu > 4)))) { mulai(); return; }
+    const dt = Math.max(0, Math.min(0.05, jarak / 1000)); lama = kini;
+    if (batas <= -9) { const rata = irama.berat(jarak); if (rata) { if (cuplikan > 1) cuplikan = cuplikan > 2 ? 2 : 1; else { mutu = turunkan(mutu, tajam, rata); sesuaikan(); } } } // perangkat lambat: blur gerak dulu
     if (tenang.matches) batas = -9; else if (tahan) batas = 9; else if (batas > -9) batas -= dt * 13;
     lamaBingkai = dt; if (fase === 'fusi') { waktu += Math.min(0.5, Math.max(0, jarak / 1000)); if (FUSI.langkah(waktu, dt, kini / 1000)) akhiriFusi(true); } else if (fase !== 'diam' && !tahan) waktu += (fase === 'luncur' ? percepat : 1) * Math.min(0.3, Math.max(0, jarak / 1000));
     if (fase === 'pergi' && waktu > 0.58) ubahWujud(MENU[dipilih][1]);
@@ -557,7 +556,7 @@ const BERANDA = (() => {
   function mulai() { if (!bingkai && mesin && !halaman.hidden) bingkai = requestAnimationFrame(langkah); }
   function sesuaikan() {
     lebar = kanvas.clientWidth; tinggi = kanvas.clientHeight; ruang = halaman.clientHeight; if (!lebar || !tinggi) return;
-    const r = Math.min(2, Math.max(1.25, devicePixelRatio || 1), Math.max(1, Math.sqrt(1.9e6 / (lebar * tinggi)))) * mutu; const l = Math.round(lebar * r); const t = Math.round(tinggi * r);
+    const r = Math.min(2, Math.max(1.25, devicePixelRatio || 1), Math.max(1, Math.sqrt(1.9e6 / (lebar * tinggi)))) * mutu; tajam = r; const l = Math.round(lebar * r); const t = Math.round(tinggi * r);
     if (kanvas.width !== l || kanvas.height !== t) { kanvas.width = l; kanvas.height = t; sebelum = null; }
   }
   FUSI.pasang({ halaman, bagian: () => bagian, tambah, ukuran: () => ({ lebar, tinggi, ruang }), rumah, rumahGama, lintasan, arah, suara, HADAP });
