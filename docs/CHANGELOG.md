@@ -1,5 +1,10 @@
 # Changelog VERONICA
 
+## 2027-01-01: Versi 2.7.3
+
+- Bingkai gambar portfolio ukuran besar menjadi 3D: siku zirah merah berlapis dengan silinder hidrolik, rel pipa krom dengan garis lampu biru, kepala dengan lensa kaca, dan penjepit di kedua sisi, lengkap dengan bayangan yang jatuh ke gambarnya.
+- Semuanya dihitung sekali oleh `alat/panggang-bingkai.js` dan disimpan sebagai `web/bingkai-robot.webp`, `web/bingkai-mata.webp`, dan `web/bingkai-capit.webp`, jadi di web hanya gambar biasa. Diunduh hanya kalau ada gambar portfolio yang dibuka. Bayangan filter CSS dan `web/bingkai-robot.svg` dihapus.
+
 ## 2027-01-01: Versi 2.7.2
 
 - Gambar 3D jauh lebih ringan dengan hasil gambar yang sama. Penyebab beratnya kartu grafis, bukan JavaScript: bagian yang tertutup ikut diwarnai, dan titik modelnya dihitung berulang. Sekarang kedalaman digambar dulu lewat program ringan di `web/kapal3d.js` (`padat`, `bayangkan`), jadi hanya bagian yang terlihat yang diwarnai.

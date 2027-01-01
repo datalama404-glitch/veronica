@@ -861,13 +861,13 @@ dialog p { overflow-wrap: anywhere; }
 #pf-gambar { display: block; }
 .pf-lihat span { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 5px 10px; font: 600 .875rem/1.2 var(--teknik); background: rgb(3 27 69 / .88); box-shadow: 0 0 0 1px rgb(169 216 248 / .5); transition: background-color .2s; }
 .pf-lihat:is(:hover, :focus-visible) span { background: #c0121f; }
-#dialog-gambar { --t: 72px; --isi: calc(var(--t) * .42); inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; overflow: hidden; border-image: none; background: rgb(1 8 24 / .88); }
+#dialog-gambar { --t: clamp(72px, 10.5vh, 112px); --isi: calc(var(--t) * .42); inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; overflow: hidden; border-image: none; background: rgb(1 8 24 / .88); }
 #dialog-gambar[open] { display: grid; place-items: center; }
 .lb-bingkai { position: relative; isolation: isolate; min-width: min(420px, 100vw - 24px); padding: var(--isi); }
 /* Bola robot yang membawa gambarnya; digerakkan oleh app.js */
 .lb-bola, .lb-gelombang { position: absolute; left: 0; top: 0; width: 220px; height: 220px; margin: -110px 0 0 -110px; pointer-events: none; visibility: hidden; }
 .lb-gelombang { border: 3px solid #6fc4ff; border-radius: 50%; box-shadow: 0 0 24px #3aa0ff, inset 0 0 24px #3aa0ff; }
-#gambar-bingkai::before { content: ""; position: absolute; z-index: 1; inset: 0; border: var(--t) solid transparent; border-image: url(bingkai-robot.svg) 80; pointer-events: none; }
+#gambar-bingkai::before { content: ""; position: absolute; z-index: 1; inset: 0; border: var(--t) solid transparent; border-image: url(bingkai-robot.webp) 216; pointer-events: none; }
 #gambar-bingkai::after { content: ""; position: absolute; z-index: -1; inset: calc(var(--t) * .25); background: #031b45; }
 #dialog-gambar::backdrop { background: none; }
 .lb-gulir { --kaki: 116px; --lebar: min(var(--w) * 2px, 100vw - 24px - var(--isi) * 2, (100dvh - var(--kaki) - var(--isi) * 2) * var(--r)); width: var(--lebar); aspect-ratio: var(--r); margin: 0 auto; overflow: hidden; background: #010610; scrollbar-width: thin; scrollbar-color: #5f94c8 transparent; }
@@ -878,12 +878,12 @@ dialog p { overflow-wrap: anywhere; }
 #dialog-gambar footer { width: 0; min-width: 100%; position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 12px; padding: 0 calc(var(--t) * .34) 4px; }
 #dialog-gambar h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dialog-gambar footer button { flex: none; width: auto; margin: 0; padding: 0 18px; }
-.lb-mata, .lb-capit { position: absolute; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 5px rgb(0 8 26 / .6)); }
-.lb-mata { left: calc(50% - var(--t) * 1.1); top: calc(var(--t) * -.16); width: calc(var(--t) * 2.2); }
-.lb-inti { filter: drop-shadow(0 0 5px #5cc3ff); }
-.lb-capit { left: calc(var(--t) * -.02); top: calc(50% - var(--t) * .8); height: calc(var(--t) * 1.6); }
-.lb-capit.kanan { left: auto; right: calc(var(--t) * -.02); transform: scaleX(-1); }
-@media (max-width: 760px), (max-height: 480px) { #dialog-gambar { --t: 48px; } }
+.lb-mata, .lb-capit { position: absolute; z-index: 2; pointer-events: none; }
+.lb-mata { left: calc(50% - var(--t) * 1.125); top: calc(var(--t) * -.17); width: calc(var(--t) * 2.25); height: calc(var(--t) * .85); background: url(bingkai-mata.webp) 0 0 / 100% 100%; }
+.lb-inti { position: absolute; left: 50%; top: 50%; width: calc(var(--t) * .56); height: calc(var(--t) * .56); margin: calc(var(--t) * -.28); border-radius: 50%; background: radial-gradient(circle, rgb(190 240 255 / .75), rgb(60 180 255 / .5) 38%, transparent 70%); }
+.lb-capit { left: calc(var(--t) * -.04); top: calc(50% - var(--t) * .825); width: calc(var(--t) * .65); height: calc(var(--t) * 1.65); background: url(bingkai-capit.webp) 0 0 / 200% 100%; }
+.lb-capit.kanan { left: auto; right: calc(var(--t) * -.04); background-position: 100% 0; }
+@media (max-width: 760px), (max-height: 480px) { #dialog-gambar { --t: 50px; } }
 @media (max-height: 480px) { .lb-gulir { --kaki: 82px; } #dialog-gambar footer { margin-top: 6px; } }
 @media (max-width: 520px) { .lb-gulir { --kaki: 170px; } #dialog-gambar footer { flex-wrap: wrap; justify-content: flex-end; } #dialog-gambar h2 { flex-basis: 100%; } } /* judul di baris sendiri */
 @media (prefers-reduced-motion: no-preference) {
