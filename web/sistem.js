@@ -13,6 +13,9 @@
     const baris = [...document.querySelector('.spesifikasi').children];
     const lulus = baris.filter((b) => b.dataset.status === 'baik').length;
     for (const h of semua('hasil')) h.textContent = `${lulus} of ${baris.length} OK`;
+    // Kaki halaman cukup satu kalimat; yang gagal disebut namanya. Rinciannya terbuka saat ditekan
+    const rusak = document.querySelector('.alur-kaki [data-status="buruk"]');
+    for (const h of semua('ringkas')) h.textContent = rusak ? `${rusak.querySelector('dt').textContent}: ${rusak.querySelector('dd').textContent}` : 'System OK';
   }
 
   async function uji(nama, kerja) {
@@ -48,7 +51,7 @@
   jaringan();
 
   // Nomor versi hanya ditulis di kaki halaman
-  const versi = document.querySelector('.kaki-merek span').textContent.replace('Version ', 'v');
+  const nomor = document.querySelector('.kaki-merek span'); const versi = nomor.textContent.replace('Version ', 'v'); nomor.textContent = versi;
   for (const v of document.querySelectorAll('[data-versi]')) v.textContent = versi;
 
   const waktu = { hour: '2-digit', minute: '2-digit', second: '2-digit' };

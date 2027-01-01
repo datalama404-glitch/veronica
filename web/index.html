@@ -256,11 +256,6 @@
       <button type="button" class="pod" data-menu="shoutbox"><span><b>Shoutbox</b><small>Leave a message</small></span></button>
     </nav>
     <p class="mode" aria-hidden="true">Standby</p>
-    <div class="pengunjung" id="pengunjung" role="img" hidden>
-      <span class="pengunjung-judul"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-4 2.8-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.8a3.6 3.6 0 0 1 0 6.400M18 14.200c2.200.9 3.5 3 3.5 5.8"/></svg>Visitors</span>
-      <span class="pengunjung-hari" id="pengunjung-hari"></span>
-      <span class="pengunjung-angka" id="pengunjung-angka"></span>
-    </div>
     <div class="fusi-hud" id="fusi-hud" hidden>
       <strong aria-hidden="true">GAMA<small>Galactic Armor Mecha Awakening</small></strong>
       <p role="status"></p>
@@ -660,8 +655,16 @@
 
   <!-- Hanya tampil setelah masuk. Naikkan nomor versi setiap kali ada pembaruan. -->
   <footer class="kaki">
-    <span class="kaki-latar"></span>
-    <dl class="alur-kaki">
+    <div class="kaki-sisi"><span class="kaki-data">Encrypted data</span>
+      <div class="pengunjung" id="pengunjung" role="img" hidden>
+        <span class="pengunjung-judul"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-4 2.8-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.8a3.6 3.6 0 0 1 0 6.400M18 14.200c2.200.9 3.5 3 3.5 5.8"/></svg><span class="sr">Visitors</span></span>
+        <span class="pengunjung-angka" id="pengunjung-angka"></span>
+        <span class="pengunjung-hari" id="pengunjung-hari"></span>
+      </div>
+    </div>
+    <p class="kaki-merek"><b>VERONICA</b> <span>Version 2.7.0</span><time data-tanggal></time><time data-pukul></time></p>
+    <button type="button" class="kaki-sisi" popovertarget="periksa-sistem" title="System checks"><i></i><span data-sistem="ringkas">Checking</span></button>
+    <dl class="alur-kaki" id="periksa-sistem" popover aria-label="System checks">
       <div data-sistem="enkripsi"><dt>AES-GCM 256</dt><dd>Testing</dd></div>
       <div data-sistem="turunan"><dt>PBKDF2 SHA-256</dt><dd>Testing</dd></div>
       <div data-sistem="jalur"><dt>Data path</dt><dd>Checking</dd></div>
@@ -669,11 +672,6 @@
       <div><dt>Master password</dt><dd>Never sent</dd></div>
       <div><dt>Auto lock</dt><dd>5 minutes</dd></div>
     </dl>
-    <p class="kaki-merek"><b>VERONICA</b> <span>Version 2.6.0</span></p>
-    <p class="kaki-tab" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 2.5v5M16 2.5v5M8 14h.1M12 14h.1M16 14h.1M8 17.5h.1M12 17.5h.1"/></svg><time data-tanggal></time></p>
-    <p class="kaki-tab" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2.5"/></svg><time data-pukul></time></p>
-    <p class="kaki-sisi">Encrypted data</p>
-    <p class="kaki-sisi">System: <span data-sistem="hasil"></span></p>
   </footer>
 
   <p class="hak-cipta" id="hak-cipta" popover="manual"><b>&copy; Copyright 2026.</b> Angga Pratama Herlambang</p>

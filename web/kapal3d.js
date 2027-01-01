@@ -284,6 +284,7 @@ const KAPAL3D = (() => {
       const l = Math.hypot(...s) || 1;
       for (let q = 0; q < 3; q++) bidang[i + 3 + q] = s[q] / l;
     }
+    if (rancang?.zirah) for (let i = 9; i < bidang.length; i += DATA) if (!bidang[i]) bidang[i] = 0.25; // tanda bahan zirah untuk shader
     return { bidang: new Float32Array(bidang), garis: new Float32Array(garis), api: new Float32Array(api), tepi: tepiHalus(bidang, temu) };
   }
 
@@ -470,10 +471,17 @@ const KAPAL3D = (() => {
       if (vW.a < .5) {
         float logam = 1. - smoothstep(.08, .22, abs(w.r - w.b)); // 1 baja, 0 cat merah
         float jauh = length(vP.xz);
+        // Zirah GAMA (w.a = .25): cat berlapis bening, emas sebagai logam, tepi aus, dan debu di kaki
+        float zirah = step(.1, vW.a); float emas = zirah * step(.06, w.g - w.b); logam = max(logam, emas); float cat = zirah * (1. - logam);
         // Logam yang pernah dipakai: noda usapan, goresan halus, butiran
         vec3 bekas = texture2D(tekstur, vU * .13).rgb; float gores = texture2D(tekstur, vU * vec2(.31, .37) + .4).g;
         vec3 v = normalize(vec3(-vL.xy, 34. - vL.z));
         float kasar = mix(.08, .19, logam) + bekas.r * .15 + (bekas.b - .5) * .02 + gores * .05;
+        float halus = texture2D(tekstur, vU * .47 + .2).r; // di luar percabangan, supaya kartu grafis tidak menghitungnya dua kali
+        if (zirah > .5) {
+          kasar = mix(.07 + .17 * bekas.r * halus, .20 + .20 * halus, logam) + gores * .04;
+          float debu = smoothstep(-.9, -2.3, vP.y) * (.25 + .75 * halus); w = mix(w, vec3(.20, .185, .17), debu * .42); kasar += debu * .30;
+        }
         #ifdef GL_OES_standard_derivatives
           // Lekukan yang lebih kecil dari satu piksel dihitung sebagai permukaan kasar, supaya kilaunya tidak berkedip
           vec3 nx = dFdx(n); vec3 ny = dFdy(n); kasar = min(sqrt(kasar * kasar + min((dot(nx, nx) + dot(ny, ny)) * .30, .12)), .8);
@@ -482,8 +490,13 @@ const KAPAL3D = (() => {
           float t = 1. - smoothstep(0., lebarTepi, min(vD.x, min(vD.y, vD.z)) * 16.);
           vec3 bulat = normalize(vE) * balik;
           if (t > 0.) { n = normalize(mix(n, bulat, t * .62)); kasar = min(kasar + t * .05, .8); }
+          if (zirah > .5) { // cat terkelupas di tepi tajam, memperlihatkan baja di bawahnya
+            float aus = (1. - smoothstep(.0, .012 + .040 * bekas.r, min(vD.x, min(vD.y, vD.z)) * 16.)) * smoothstep(.72, .98, halus * .8 + bekas.r * .35 + gores * .3) * cat;
+            w = mix(w, vec3(.36, .36, .38), aus * .65); logam = mix(logam, 1., aus); kasar = mix(kasar, .38, aus); cat *= 1. - aus;
+          }
         #endif
         n = normalize(n + vec3((bekas.b - .5) * .006, (gores - .2) * .010, 0.) * (.4 + .6 * logam));
+        if (emas > .5) n = normalize(n + vec3(0., (gores - .2) * .05 + (bekas.b - .5) * .012, 0.)); // goresan halus di emas
         float nv = max(dot(n, v), .02);
         vec3 k = normalize(vec3(-.48, .58, .66)); float nk = max(dot(n, k), 0.); vec3 hangat = vec3(1.10, 1., .86);
         float sinar = nk > 0. ? terang(vL + n * .05) : 0.;
@@ -495,11 +508,17 @@ const KAPAL3D = (() => {
         float pantul = clamp(pow(nv + ao, exp2(-8. * kasar - 1.)) - 1. + ao, 0., 1.);
         // Cat merah: warna dasar ditambah lapisan pernis. Baja: hampir seluruhnya pantulan.
         vec3 f0 = mix(vec3(.045), min(w * 1.45, vec3(.95)), logam);
-        vec3 f = f0 + (1. - f0) * pow(1. - nv, 5.) * (1. - kasar * .6);
+        vec3 f = (f0 + (1. - f0) * pow(1. - nv, 5.) * (1. - kasar * .6)) * (1. - .45 * cat);
         vec3 c = w * mix(1., .30, logam) * (hangat * nk * sinar * 2.05 * mix(ao, 1., .55) + celah * ((n.y * .5 + .5) * .34 + .06));
         vec3 arah = normalize(reflect(-v, n) + clamp(vL, -12., 12.) * .045); float kotak = mix(.50, 1., sinar);
         c += studio(arah, kasar) * f * mix(1.25, 1.32, logam) * pantul * kotak;
-        c += studio(arah, .75) * w * .40 * (1. - logam) * celah * kotak; // kilau serbuk logam di bawah pernis
+        c += studio(arah, .75) * w * (.40 - .16 * cat) * (1. - logam) * celah * kotak; // kilau serbuk logam di bawah pernis
+        if (zirah > .5) {
+          c += studio(arah, .40) * w * .34 * cat * celah * kotak; // serpih logam di bawah lapisan bening
+          c += w * mix(1., .6, logam) * vec3(.62, .68, .78) * max(-n.y * .8 + .1, 0.) * ao * .55; // pantulan awan dari bawah
+          c += vec3(.62, .80, 1.05) * pow(1. - nv, 4.) * smoothstep(-.2, .7, n.x * .8 + n.y * .5) * ao * .45; // cahaya tepi
+          vec3 kr = vP.xyz - vec3(0., 9.1, 3.1); c += vec3(.06, .55, .85) * (w + .06) * ao * 1.5 / (dot(kr, kr) * 1.4 + .35); // inti reaktor
+        }
         vec3 h = normalize(k + v); float nh = max(dot(n, h), 0.); float a2 = pow(kasar + .06, 4.);
         float sebar = nh * nh * (a2 - 1.) + 1.;
         c += hangat * f * nk * sinar * min(a2 / (3.14 * sebar * sebar), 11.) * .85;
@@ -514,6 +533,10 @@ const KAPAL3D = (() => {
         // Warna film: bagian terang sedikit hangat, bayangan sedikit kebiruan
         float cerah = dot(w, vec3(.2126, .7152, .0722));
         w = mix(vec3(cerah), w, 1.10) + mix(vec3(-.008, .006, .022), vec3(.020, .006, -.014), smoothstep(.12, .75, cerah));
+      }
+      if (vW.a > .6 && vW.a < .8) { // kaca visor GAMA: menyala dari dalam, memantulkan langit dan lampu
+        vec3 d = reflect(-normalize(vec3(-vL.xy, 34. - vL.z)), n); float nv = max(n.z, 0.); float naik = smoothstep(11.55, 12.15, vP.y);
+        w = vW.rgb * mix(.26, .70, naik) + vec3(.55, .9, 1.) * pow(1. - nv, 3.) * .35 + min(studio(d, .02), vec3(1.6)) * .30;
       }
       if (abs(vG.x - sorot.x) + abs(vG.y - sorot.y) < .1) w = mix(w, vec3(1., .22, .16), .20 + .5 * pow(1. - abs(n.z), 1.6));
       gl_FragColor = vec4(mix(cetak, w, jadi) + vec3(.35, .75, 1.) * tepi * .9, 1.) * vT * kuat * (diKartu && vL.z < -.02 ? .16 : 1.);

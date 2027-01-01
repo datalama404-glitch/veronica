@@ -63,6 +63,7 @@ function panggang({ bidang: b, DATA }, sebagian = null, mentah = null) {
   simpul.forEach((s, i) => { K.set(s.kotak, i * 6); awalS[i] = s.a; akhirS[i] = s.z; kananS[i] = s.kanan; });
   // Segitiga disusun menurut pohon, supaya berdekatan di memori
   const U = new Float64Array(n * 9); const bagianU = new Int32Array(n);
+  const tipis = Uint8Array.from(urut, (asal) => { const [bahan, , no] = b.subarray(asal * 3 * DATA + 9, asal * 3 * DATA + 12); return Math.abs(bahan - 0.3) < 0.01 || (bahan === 0.25 && no > 22.5) ? 1 : 0; }); // GAMA: baut, garis sambungan, dan sirip lipat tidak menggelapkan pelat di bawahnya
   urut.forEach((asal, i) => { U.set(S.subarray(asal * 9, asal * 9 + 9), i * 9); bagianU[i] = bagian[asal]; });
   // Jarak ke penghalang terdekat: dari bagian yang sama, dan dari bagian lain
   function lacak(ox, oy, oz, dx, dy, dz, sendiri, hasil) {
@@ -75,6 +76,7 @@ function panggang({ bidang: b, DATA }, sebagian = null, mentah = null) {
       if (t0 > t1) continue;
       if (kananS[no]) { tumpuk[puncak++] = kananS[no]; tumpuk[puncak++] = no + 1; continue; }
       for (let i = awalS[no]; i < akhirS[no]; i++) {
+        if (tipis[i]) continue;
         const j = i * 9;
         const e1x = U[j + 3]; const e1y = U[j + 4]; const e1z = U[j + 5]; const e2x = U[j + 6]; const e2y = U[j + 7]; const e2z = U[j + 8];
         const px = dy * e2z - dz * e2y; const py = dz * e2x - dx * e2z; const pz = dx * e2y - dy * e2x;

@@ -219,7 +219,7 @@ const FUSI = (() => {
         const k = kini(12.9, 20, 0.8, 0.8); sinar(gama.x, gama.y, gama.m * (5 + Math.sin(t * 7)), SIAN, 0.34 * k); for (let i = 0; i < 3; i++) busurLingkar(gama.x, gama.y + gama.m * (2 - i * 3.4), gama.m * 7.4, gama.m * 1.9, t * (1.5 + i * 0.4) + i, t * (1.5 + i * 0.4) + i + 2.1, `rgba(${SIAN},${0.55 * k})`, 2);
         PASANG.forEach(([no], ke) => { const u = (t - KUNCI[ke]) / 0.5; if (u < 0 || u > 1) return; const p = proyeksi(titikMatriks(TG, no)); sinar(p.x, p.y, p.m * 3.4 * (0.5 + u), PUTIH, (1 - u) ** 2 * 0.85); busurLingkar(p.x, p.y, p.m * (0.6 + u * 3.2), p.m * (0.6 + u * 3.2), 0, 7, `rgba(${SIAN},${(1 - u) * 0.9})`, 2.4 * (1 - u) + 0.4); });
       }
-      if (t > 19.6 && t < 21.8) { const u = jepit((t - 20.0) / 1.2); sinar(gama.x, gama.y, gama.m * antara(3, 13, Math.sin(jepit((t - 19.6) / 1.4) * PI)), '255,92,70', 0.95 * kini(19.6, 21.8, 0.5, 0.9)); if (u > 0 && u < 1) for (const j of [0, 0.18]) if (u > j) { const e = 1 - (1 - (u - j)) ** 2.4; busurLingkar(gama.x, gama.y, e * lebar * 0.7, e * lebar * 0.22, 0, 7, `rgba(${PUTIH},${(1 - u) * 0.8})`, 5 * (1 - u) + 1); } }
+      if (t > 19.6 && t < 21.8) { const pusat = proyeksi(titik([...nyalaApi.TG.subarray(240, 256)], [0, 9.1, 2.6])); const u = jepit((t - 20.0) / 1.2); sinar(pusat.x, pusat.y, gama.m * antara(3, 13, Math.sin(jepit((t - 19.6) / 1.4) * PI)), SIAN, 0.72 * kini(19.6, 21.8, 0.5, 0.9)); if (u > 0 && u < 1) for (const j of [0, 0.18]) if (u > j) { const e = 1 - (1 - (u - j)) ** 2.4; busurLingkar(pusat.x, pusat.y, e * lebar * 0.7, e * lebar * 0.22, 0, 7, `rgba(${PUTIH},${(1 - u) * 0.8})`, 5 * (1 - u) + 1); } }
       if (t > 22.3 && t < 25.3) { // selubung plasma di sisi yang menghadap bumi
         const k = kini(22.3, 25.2, 0.9, 0.6); const p = proyeksi(titikMatriks(TG, 2)); const m = p.m; const geter = 1 + Math.sin(t * 47) * 0.04;
         g2.save(); g2.translate(p.x, p.y + m * 0.6); for (const [w, lx, ly, y, a] of [['255,96,30', 8.5, 15, -5, 0.42], ['255,150,70', 5.4, 9, -2, 0.42], ['255,232,200', 3.0, 3.2, 1.2, 0.55]]) { g2.save(); g2.translate(0, m * y); g2.scale(lx / ly * geter, 1); sinar(0, 0, m * ly, w, a * k); g2.restore(); }
@@ -269,12 +269,12 @@ const FUSI = (() => {
   function kejadian(t) {
     const { suara } = A;
     if (arahAdegan < 0) { sekali('a', 0.35, t, () => suara('terbang')); sekali('b', 1.5, t, () => suara('part')); sekali('c', 3.0, t, () => { suara('kunciLogam'); getar = 0.5; }); return; }
-    sekali('pesawat', 1.7, t, () => suara('terbang')); sekali('panggil', 3.2, t, () => suara('panggil')); sekali('jawab', 4.5, t, () => suara('panggil')); sekali('sinkron', 5.5, t, () => suara('sinkron')); sekali('lepas', B.lepas, t, () => suara('part'));
-    for (let i = 0; i < 16; i += 1) sekali(`l${i}`, B.lepas + 0.10 + i * 0.065, t, () => { const q = hasilPotongan[(i * 7) % 16]; if (q) { const p = proyeksi(q.p); percik(p.x, p.y, 9, 190, API); } if (i % 4 === 0) suara('kunciLogam'); getar = Math.max(getar, 0.18); });
-    sekali('melesat', B.pergi, t, () => suara('terbang')); sekali('inti', 13.0, t, () => suara('reaktor'));
-    KUNCI.forEach((k, i) => sekali(`k${i}`, k, t, () => { const p = proyeksi(titikMatriks(TG, PASANG[i][0])); percik(p.x, p.y, 20, 330, i % 2 ? SIAN : API, { uk: 2.6 }); suara('kunciLogam'); getar = Math.max(getar, i > 7 ? 0.55 : 0.38); }));
+    sekali('pesawat', 1.7, t, () => suara('terbang')); sekali('panggil', 3.1, t, () => suara('pesan')); sekali('jawab', 5.2, t, () => suara('pesan')); sekali('lepas', B.lepas, t, () => suara('ubah'));
+    for (let i = 0; i < 16; i += 1) sekali(`l${i}`, B.lepas + 0.10 + i * 0.065, t, () => { const q = hasilPotongan[(i * 7) % 16]; if (q) { const p = proyeksi(q.p); percik(p.x, p.y, 9, 190, API); } getar = Math.max(getar, 0.18); });
+    sekali('melesat', B.pergi, t, () => suara('terbang')); sekali('inti', 13.0, t, () => suara('fusi'));
+    KUNCI.forEach((k, i) => sekali(`k${i}`, k, t, () => { const p = proyeksi(titikMatriks(TG, PASANG[i][0])); percik(p.x, p.y, 20, 330, i % 2 ? SIAN : API, { uk: 2.6 }); getar = Math.max(getar, i > 7 ? 0.55 : 0.38); }));
     sekali('nyala', 19.9, t, () => { suara('reaktor'); suara('wujud'); getar = 0.9; hud.dataset.judul = 'tampil'; }); sekali('judul', 21.9, t, () => { hud.dataset.judul = ''; });
-    sekali('turun', 21.9, t, () => suara('atmosfer')); sekali('awan', 24.6, t, () => { getar = 0.7; }); sekali('mendarat', 26.62, t, () => { suara('dentum'); getar = 1.3; });
+    sekali('turun', 21.9, t, () => suara('jet')); sekali('awan', 24.6, t, () => { getar = 0.7; }); sekali('mendarat', 26.62, t, () => { suara('ledakan'); getar = 1.6; });
   }
   /** Dipanggil tiap gambar. true: adegannya selesai. */
   function langkah(t, dt, detik) {

@@ -1,5 +1,23 @@
 # Changelog VERONICA
 
+## 2027-01-01: Versi 2.7.0
+
+- GAMA dibentuk ulang menjadi zirah tempur raksasa menurut gambar pemilik: bahu dan lengan bawah besar, kepala rendah di antara bahu, reaktor segi enam cyan, lis emas yang mengalir dari dada ke lengan dan kaki, serta mesin dan hidrolik yang terlihat di sendinya. Bentuknya dipahat sendiri di kode, bukan model dari luar.
+- Kepalanya helm tempur tertutup menurut gambar pemilik, tanpa mata, hidung, dan mulut: satu kaca visor cyan lebar yang memantulkan langit, jambul tengah, pelindung pipi berkisi, modul telinga, antena, dan dagu berlambang emas.
+- Pinggang sampai telapak dibangun ulang menurut gambar kaki dari pemilik, dengan pelat bersudut tajam: rok zirah depan, samping, dan belakang yang ikut paha, pelindung lutut runcing, tulang kering panjang, panel samping gelap berlubang angin emas, sayap betis, dan pelindung pergelangan yang melebar. Sepatunya baji panjang tanpa jari, berujung emas, dengan sol bertapak bergaris cahaya cyan dan pendorong di tumit. Letak sendinya tetap, jadi semua gerakan sama.
+- Bahan zirah baru di `web/kapal3d.js`, hanya untuk GAMA: cat merah berlapis bening dengan kilap yang tidak rata, emas sebagai logam, cat terkelupas di tepi, debu di sepatu, pantulan awan dari bawah, cahaya tepi, dan cahaya reaktor di dada.
+- Semua jurus dan menu tetap sama. Letak GAMA, sikap siaga, hantaman dua kepalan, dan orbit tinju serta pod disesuaikan dengan badan yang lebih lebar. Kilatan saat GAMA bangkit sekarang cyan dan tepat di reaktornya.
+- `alat/panggang-cahaya.js`: baut, garis sambungan, dan sirip lipat GAMA tidak lagi menggelapkan pelat di bawahnya. Nomor GAMA di alat ini 12.
+- Warna GAMA: merah tua sebagai warna utama, hitam di perut, paha, dan panel, silver gelap di lutut, jari, dan bahu atas, emas hanya di lis, gesper, dan lubang angin.
+- Kepala dan kaki halaman disederhanakan menurut gambar pemilik: garis tipis dengan pelat nama di tengah, tanpa pita melengkung, jadi panggungnya lebih tinggi. Berlaku untuk pengunjung dan isi brankas, di PC dan HP.
+- Kaki halaman satu baris: jumlah pengunjung di kiri, versi, tanggal, dan jam di tengah, keadaan sistem di kanan. Enam pemeriksaan sistem terbuka saat "System OK" ditekan; kalau ada yang gagal, namanya langsung tampil di sana dengan lampu merah.
+- Menu kategori brankas menjadi papan logam yang tergantung dengan engsel di rel kepala halaman, menurut gambar pemilik. Yang dipilih merah menyala. Di PC papannya miring mengikuti rel, dengan Semua di bawah pelat VERONICA; di HP berjajar dan bisa digeser.
+- Perbaikan: di HP, tulisan Multiverse kadang keluar sedikit dari tepi layar saat kapsulnya mengorbit.
+- Efek suara adegan GAMA memakai rekaman dari pemilik: `suara-pesan.mp3` saat Nova dan VERONICA berkomunikasi, `suara-ubah.mp3` saat VERONICA melepas zirahnya, `suara-fusi.mp3` selama penyatuan, `suara-jet.mp3` saat meluncur, dan `suara-ledakan.mp3` saat lututnya menghantam lantai. Dipotong seperlunya, diunduh hanya saat GAMA dipanggil, dan berhenti saat adegannya dilewati.
+- `suara-robot.mp3` berbunyi saat kepala GAMA menoleh mengikuti mouse ke menu. Hanya di PC, dan ikut tombol suara.
+- Berkas baru: `web/rangka-atas.svg`, `web/rangka-menu.svg`, `web/papan-biru.svg`, `web/papan-merah.svg`, `web/engsel.svg`, `web/rangka-bawah.svg`, `web/rangka-bawah-kecil.svg`. Sebelas gambar kepala, kaki, dan panel pengunjung yang lama dihapus.
+- `gas/Code.gs` tidak berubah.
+
 ## 2026-12-31: Versi 2.6.0
 
 - Semua yang dilihat pengunjung berbahasa Inggris: beranda, About, Profile, Contact, Shoutbox, Portfolio, halaman masuk dan daftar, layar memuat, adegan GAMA, serta kepala dan kaki halaman. Isi brankas setelah masuk tetap berbahasa Indonesia, kecuali kepala dan kaki halaman serta nama wujud robot.
