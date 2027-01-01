@@ -806,7 +806,7 @@ function mulaiTampilan() {
     el('pf-gambar').setAttribute('aria-label', isi ? `${sesi ? 'Gambar' : 'Image of'} ${isi.judul}` : '');
     el('pf-lihat').setAttribute('aria-label', isi ? `${sesi ? 'Perbesar gambar' : 'Enlarge image of'} ${isi.judul}` : '');
     gambarKe(el('pf-gambar'), isi?.gambar || '');
-    if (isi?.gambar && !BOLA.src) { BOLA.src = 'bola-robot.webp'; for (const n of ['robot', 'mata', 'capit']) new Image().src = `bingkai-${n}.webp`; } // disiapkan sebelum gambarnya diklik
+    if (isi?.gambar && !BOLA.src) { BOLA.src = 'bola-robot.webp'; for (const n of ['robot', 'mata', 'capit', 'tombol', 'tombol-gelap']) new Image().src = `bingkai-${n}.webp`; } // disiapkan sebelum gambarnya diklik
   }
 
   let tungguTutup = 0;

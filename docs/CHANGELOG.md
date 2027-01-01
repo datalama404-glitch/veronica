@@ -1,5 +1,10 @@
 # Changelog VERONICA
 
+## 2027-01-01: Versi 2.7.4
+
+- Tombol Hide di gambar portfolio ukuran besar menjadi pelat zirah merah 3D dengan pinggiran baja dan dua lampu biru, senada dengan bingkainya. Zoom in memakai pasangannya yang berwarna baja gelap. Keduanya menyala saat didekati dan masuk ke dalam saat ditekan.
+- Gambarnya `web/bingkai-tombol.webp` dan `web/bingkai-tombol-gelap.webp`, masing-masing sekitar 5 KB, dibuat oleh `alat/panggang-bingkai.js`.
+
 ## 2027-01-01: Versi 2.7.3
 
 - Bingkai gambar portfolio ukuran besar menjadi 3D: siku zirah merah berlapis dengan silinder hidrolik, rel pipa krom dengan garis lampu biru, kepala dengan lensa kaca, dan penjepit di kedua sisi, lengkap dengan bayangan yang jatuh ke gambarnya.

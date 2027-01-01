@@ -1,5 +1,6 @@
 /* Membuat bingkai 3D untuk gambar portfolio ukuran besar: bentuknya dimodelkan, disinari, dan diberi bayangan di sini,
-   lalu disimpan sebagai web/bingkai-robot.webp, web/bingkai-mata.webp, dan web/bingkai-capit.webp. Di web tidak ada hitungan 3D-nya.
+   lalu disimpan sebagai web/bingkai-robot.webp, web/bingkai-mata.webp, web/bingkai-capit.webp,
+   dan dua gambar tombol (web/bingkai-tombol*.webp). Di web tidak ada hitungan 3D-nya.
    Butuh Microsoft Edge atau Chrome (atur BROWSER bila letaknya lain): node alat/panggang-bingkai.js */
 'use strict';
 const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path'); const { spawn } = require('node:child_process');
@@ -13,7 +14,14 @@ const DASAR = `#version 300 es
   float kotak2(vec2 p, vec2 a, vec2 b) { vec2 q = abs(p - (a + b) * .5) - (b - a) * .5; return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
   float ganda(float x, float jarak) { return x - jarak * floor(x / jarak + .5); }
   float baut(vec2 p, float z, float dasar, float r) { float a = atan(p.y, p.x); float s = 1.0472; a = a - s * floor(a / s + .5); float h = length(p) * cos(a) - r; return min(max(length(p) - r * 1.45, max(z - dasar - .7, -z)), max(prisma(h, z, dasar + 2.4, .8), -max(length(p) - r * .45, dasar + 1.4 - z))); }`;
+/* Tombol tiga potong: kedua ujungnya tetap, tengahnya (44-76) diregangkan mengikuti tulisannya, jadi harus rata */
+const tombol = (bahan) => ({ lebar: 120, tinggi: 54, besar: 3, miring: 'return vec2(0., -.16);', polos: 'true', bentuk: `
+    float x = 60. - abs(p.x - 60.); float y = abs(p.y - 26.); float z = p.z; vec2 h = vec2(99., 0.);
+    float s = max(max(4. - x, y - 21.), (4. - x + y - 12.) * .7071); h = gab(h, vec2(prisma(s, z, 6.5, 2.2), 1.));
+    float a = max(max(9. - x, y - 17.5), (9. - x + y - 9.) * .7071); float m = prisma(a, z, 12., 3.4); m = max(m, -max(abs(x - 23.5) - .6, 10.4 - z)); m = max(m, -max(max(abs(x - 16.5) - 2.6, y - 8.), 6.5 - z)); h = gab(h, vec2(m, ${bahan}.));
+    h = gab(h, vec2(max(max(abs(x - 16.5) - 1.5, y - 6.8), abs(z - 7.5) - 1.3), 5.)); return h;`, lampu: 'float x = 60. - abs(p.x - 60.); return length(max(vec3(abs(x - 16.5) - 1.5, abs(p.y - 26.) - 6.8, abs(p.z - 7.5) - 1.3), 0.));' });
 const BENDA = {
+  'bingkai-tombol.webp': tombol(2), 'bingkai-tombol-gelap.webp': tombol(3),
   /* Bingkai sembilan potong. Daerah 80-120 tidak boleh berubah di arah memanjang, karena diregangkan mengikuti ukuran gambar */
   'bingkai-robot.webp': { lebar: 200, tinggi: 200, besar: 2.7, miring: 'vec2 t = p - 100.; return sign(t) * smoothstep(20., 34., abs(t)) * .20;', polos: 'max(q.x, q.y) > 70.', bentuk: `
     vec2 q = 100. - abs(p.xy - 100.); float u = max(q.x, q.y); float v = min(q.x, q.y); float z = p.z; vec2 h = vec2(99., 0.);
