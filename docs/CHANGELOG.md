@@ -1,5 +1,10 @@
 # Changelog VERONICA
 
+## 2027-01-02: Versi 2.7.7
+
+- Mata merah Kraken diganti satu kaca hitam melengkung berbingkai baja, senada dengan Nova. Alisnya dilepas dan lambang merah di dahinya dipendekkan supaya kacanya utuh. Taring dan rahangnya tetap.
+- Mata biru Titan juga diganti kaca hitam melengkung berbingkai abu, di bawah mahkota kuningnya. Kelopak matanya dihapus karena tidak dipakai lagi; gerakan mengantuknya tetap dari kepala dan badan.
+
 ## 2027-01-02: Versi 2.7.6
 
 - Mata oranye Nova dihapus. Wajahnya sekarang hanya kaca hitam polos yang memantulkan cahaya.
