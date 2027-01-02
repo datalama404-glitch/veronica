@@ -821,7 +821,7 @@
     const satu = (p, q, dx, dy, hanya) => {
       const gambarPilot = () => {
         wujudPilot(q); if (!q.menempel) { taruh(q.x, q.y, q.s, dx, dy); gl.uniform4f(uPetak, ...petak(8)); }
-        gl.uniform1f(uMerah, q.menempel ? p.tegak : 0); gl.uniform1f(uKuat, p.kuat); gl.uniform1f(uApi, 0); badan(PILOT);
+        gl.uniform1f(uMerah, q.menempel ? p.tegak * 0.4 : 0); gl.uniform1f(uKuat, p.kuat); gl.uniform1f(uApi, 0); badan(PILOT);
       };
       if (hanya === 'pilot') { gambarPilot(); return; }
       if (hanya && !q?.menempel) q = null;
@@ -833,7 +833,7 @@
         gl.uniform1f(uPilih, 3); gl.uniform1f(uJatuh, 1); gl.uniform1f(uKuat, 1); gl.depthFunc(gl.LESS); for (const x of p.gaya.genggam) gl.drawArrays(gl.TRIANGLES, bagian[p.i].bidang[0] + tentakel[p.i][x.no][0], tentakel[p.i][x.no][1]);
         gl.depthFunc(gl.LEQUAL); gl.uniform1f(uJatuh, 0); gl.uniform1f(uPilih, 0); gl.clear(gl.DEPTH_BUFFER_BIT);
       }
-      gl.uniform1f(uMerah, Math.max(0, Math.min(1, p.tegak))); gl.uniform1f(uKuat, p.kuat); gl.uniform1f(uApi, batas > -6 ? 0 : p.api * (p.i === NOVA ? 0.42 : p.i === KRAKEN ? 0.5 : 1));
+      gl.uniform1f(uMerah, Math.max(0, Math.min(1, p.tegak)) * (p.i === NOVA ? 0.4 : 1)); gl.uniform1f(uKuat, p.kuat); gl.uniform1f(uApi, batas > -6 ? 0 : p.api * (p.i === NOVA ? 0.42 : p.i === KRAKEN ? 0.5 : 1));
       gl.uniform4f(uPetak, ...petak(p.petak ?? p.i)); badan(p.i); if (melilit) gl.uniform4f(uKartu, 0, 0, 0, 0);
       if (batas > -9) gl.drawArrays(gl.LINES, ...bagian[p.i].garis);
       if (q?.menempel) { gambarPilot(); wujud(p); gl.uniform1f(uApi, batas > -6 ? 0 : p.api * 0.42); }

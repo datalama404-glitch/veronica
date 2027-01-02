@@ -1,5 +1,11 @@
 # Changelog VERONICA
 
+## 2027-01-02: Versi 2.7.5
+
+- Nova dirancang ulang: bahu lebar, pinggang ramping, kaki panjang, helm bervisor oranye dengan jambul dan antena, zirah berlapis di atas rangka hitam, reaktor segi enam, dan ransel pendorong bersirip. Warnanya perak, hitam, abu, dan marun, dengan oranye sebagai aksen.
+- Kendaraannya memakai warna yang sama, ditambah sayap hidung, dua sirip ekor, dan garis oranye di geladak. Pantulan merah dari cincin landasan dikurangi untuk Nova, supaya peraknya tetap perak.
+- Sikap berdiri, jongkok, dan memegang kartu disesuaikan dengan badan barunya. Adegan GAMA memakai model yang sama. Cahaya celahnya dihitung ulang (`node alat/panggang-cahaya.js 4 9`).
+
 ## 2027-01-01: Versi 2.7.4
 
 - Tombol Hide di gambar portfolio ukuran besar menjadi pelat zirah merah 3D dengan pinggiran baja dan dua lampu biru, senada dengan bingkainya. Zoom in memakai pasangannya yang berwarna baja gelap. Keduanya menyala saat didekati dan masuk ke dalam saat ditekan.
