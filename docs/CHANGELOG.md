@@ -1,5 +1,9 @@
 # Changelog VERONICA
 
+## 2027-01-02: Versi 2.7.6
+
+- Mata oranye Nova dihapus. Wajahnya sekarang hanya kaca hitam polos yang memantulkan cahaya.
+
 ## 2027-01-02: Versi 2.7.5
 
 - Nova dirancang ulang: bahu lebar, pinggang ramping, kaki panjang, helm bervisor oranye dengan jambul dan antena, zirah berlapis di atas rangka hitam, reaktor segi enam, dan ransel pendorong bersirip. Warnanya perak, hitam, abu, dan marun, dengan oranye sebagai aksen.

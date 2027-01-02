@@ -594,13 +594,12 @@ const ROBOT = (() => {
     });
 
     bagian(1, () => di(0, 5.05, 0.02, () => {
-      // Helm ramping: tengkorak hitam, tempurung perak, jambul marun, visor sipit menyala
+      // Helm ramping: tengkorak hitam, tempurung perak, jambul marun, visor kaca hitam polos
       const HELM = rangka([[-0.50, 0.15, 0.20, 0, 0.14], [-0.40, 0.27, 0.34, 0, 0.10], [-0.16, 0.39, 0.46, 0, 0.03], [0.12, 0.44, 0.52, 0, -0.01], [0.36, 0.39, 0.47, 0, -0.04], [0.54, 0.24, 0.32, 0, -0.08], [0.60, 0.06, 0.10, 0, -0.10]], 2.35);
       HELM.isi(HITAM, 36);
-      // Visor: kaca hitam melengkung dengan sepasang mata oranye yang menyempit ke luar
+      // Visor: kaca hitam melengkung tanpa mata
       pelat(HELM, KACA, [[-0.13, -0.50, 0.50], [-0.04, -1.02, 1.02], [0.17, -1.16, 1.16]], { t: 0.045, n: 20 });
       kembar(() => {
-        pelat(HELM, ORANYE_N, [[-0.005, 0.12, 0.44], [0.055, 0.10, 0.94], [0.105, 0.34, 1.06]], { t: 0.062, n: 8, b: 0.01, nyala: 1 }); pelat(HELM, INTI_N, [[0.030, 0.17, 0.52], [0.062, 0.26, 0.82]], { t: 0.070, n: 6, b: 0.008, nyala: 1 });
         // Alis tajam, tempurung, dan pipi
         pelat(HELM, PERAK_N, [[0.135, 0.10, 0.34], [0.215, 0.10, 1.22], [0.34, 0.15, 1.30], [0.50, 0.25, 1.35]], { t: 0.085, n: 12 });
         pelat(HELM, PERAK_N, [[-0.40, 0.42, 1.0], [-0.22, 0.52, 1.42], [-0.08, 1.02, 1.50], [0.16, 1.24, 1.50]], { t: 0.075, n: 8 });
